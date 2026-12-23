@@ -9,6 +9,7 @@
   import { onMount, type Snippet } from 'svelte';
   import { Cenefa, type Rol } from '$lib/generative';
   import Breadcrumbs, { type Crumb } from '$lib/ui/Breadcrumbs.svelte';
+  import TextoConBarra from '$lib/ui/TextoConBarra.svelte';
   import { MOBILE_QUERY } from '$lib/ui/breakpoints';
   import type { FichaDato } from '$lib/domain/fichaDatos';
   import FichaDatos from './FichaDatos.svelte';
@@ -75,7 +76,7 @@
       <Breadcrumbs items={breadcrumbs} class="ficha-cabeza__migas" />
     {/if}
 
-    <h1 class="ficha-cabeza__titulo">{nombre}</h1>
+    <h1 class="ficha-cabeza__titulo"><TextoConBarra texto={nombre} /></h1>
 
     <div class="ficha-cabeza__fila">
       {#if descripcion || acciones}
