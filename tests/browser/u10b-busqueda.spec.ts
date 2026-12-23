@@ -63,19 +63,19 @@ for (const width of [1440, 1024, 834]) {
   test.describe(`desktop a ${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
 
-    test(`U10b: un clic en el campo enfoca y abre el panel, y el campo crece hasta el ancho del panel (${width})`, async ({ page }) => {
+    test(`U10b: un clic en el campo enfoca y abre el panel, y el campo más la × ocupan el ancho del panel (${width})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await ready(page);
       const input = searchInput(page);
       const row = page.locator('.home-search__row');
 
-      // Cerrado (U29, con la bienvenida a la vista): a la izquierda de la fila, de 560 × 56, sin ×.
+      // Cerrado (U29, con la bienvenida a la vista): toda la fila × 56, sin ×.
       await expect(filterPanel(page)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Cerrar búsqueda' })).toHaveCount(0);
       const closed = (await page.locator('.home-search__field').boundingBox())!;
       const rowBox = (await row.boundingBox())!;
       expect(Math.abs(closed.x - rowBox.x)).toBeLessThanOrEqual(1);
-      expect(Math.round(closed.width)).toBe(Math.min(Math.round(rowBox.width), 560));
+      expect(Math.round(closed.width)).toBe(Math.round(rowBox.width));
       expect(Math.round((await page.locator('.home-search .busqueda-input-row').boundingBox())!.height)).toBe(56);
 
       await input.click();
@@ -92,7 +92,8 @@ for (const width of [1440, 1024, 834]) {
       const closeBox = (await close.boundingBox())!;
       expect(Math.abs(field.x - panel.x)).toBeLessThanOrEqual(1);
       expect(Math.abs(closeBox.x + closeBox.width - (panel.x + panel.width))).toBeLessThanOrEqual(1);
-      expect(field.width).toBeGreaterThan(closed.width - 1);
+      // Cede a la × su ancho y su separación.
+      expect(Math.round(closed.width - field.width)).toBe(60);
       expect(Math.abs(closeBox.y + closeBox.height / 2 - (field.y + field.height / 2))).toBeLessThanOrEqual(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
@@ -124,11 +125,10 @@ for (const width of [1440, 1024, 834]) {
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('U10b/U29: las chips van en la fila del campo, a la derecha, y al inicio con el panel abierto', async ({ page }) => {
+  test('U10b/U29: las chips van en la fila del campo, a la derecha, también con el panel abierto', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ready(page, '/?pais=Colombia&genero=Techno');
     const field = page.locator('.home-search__field');
-    const pills = page.locator('.home-search .pills');
     const row = page.locator('.home-search__row');
     const chipsBox = async () => {
       const boxes = await page.locator('.home-search .chip-activo').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map((r) => ({ x: r.left, right: r.right, cy: r.top + r.height / 2 })));
@@ -145,14 +145,31 @@ test.describe('desktop', () => {
 
     await searchInput(page).click();
     await panelSettled(page);
-    // Abierto: debajo del campo y al inicio, alineadas con el formulario (en la banda
-    // reducida el campo empieza tras el título; el panel y las chips, en el borde).
-    const pillsBox = (await pills.boundingBox())!;
+    // Abierto: siguen en la misma línea y al mismo lado; solo dejan sitio a la ×.
+    const openField = (await field.boundingBox())!;
     const open = await chipsBox();
-    expect(Math.abs(open.x - pillsBox.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(pillsBox.x - (await page.locator('.filtros-caja').boundingBox())!.x)).toBeLessThanOrEqual(1);
-    expect(open.cy).toBeGreaterThan((await field.boundingBox())!.y + (await field.boundingBox())!.height);
+    const closeBox = (await page.getByRole('button', { name: 'Cerrar búsqueda' }).boundingBox())!;
+    expect(Math.abs(open.cy - closed.cy)).toBeLessThanOrEqual(1);
+    expect(Math.abs(closed.x - open.x - 60)).toBeLessThanOrEqual(1);
+    expect(open.x).toBeGreaterThanOrEqual(openField.x + openField.width);
+    expect(open.right).toBeLessThanOrEqual(closeBox.x);
   });
+
+  for (const url of ['/', '/?pais=Colombia&genero=Techno', '/?orden=fecha-asc']) {
+    test(`U10b: al abrir, la × queda centrada con el campo y nada de la fila cambia de altura (${url})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await ready(page, url);
+      const caja = (selector: string) => page.locator(selector).evaluate((el) => { const r = el.getBoundingClientRect(); return { y: r.top, alto: r.height, centro: r.top + r.height / 2 }; });
+      const antes = { fila: await caja('.home-search__row'), campo: await caja('.home-search__field'), franja: await caja('.franja') };
+      await searchInput(page).click();
+      await panelSettled(page);
+      expect({ fila: await caja('.home-search__row'), campo: await caja('.home-search__field'), franja: await caja('.franja') }).toEqual(antes);
+      const cierre = await caja('.home-search__close button');
+      expect(Math.abs(cierre.centro - antes.campo.centro)).toBeLessThanOrEqual(0.5);
+      const panel = await caja('#panel-busqueda');
+      expect(panel.y).toBeGreaterThanOrEqual(antes.campo.y + antes.campo.alto);
+    });
+  }
 
   test('U10b: escribir abre el panel; la × lo cierra y conserva texto, chips y radar', async ({ page }) => {
     await ready(page, '/?pais=Colombia&radar_bailable=4');
@@ -234,6 +251,31 @@ test.describe('desktop', () => {
     await expect(page.locator('.home-search .chip-activo')).toHaveCount(3);
   });
 
+  test('U10b: un clic en «Explora la biblioteca» o en el vacío de la banda cierra, quita el foco y conserva lo escrito', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await ready(page);
+    await page.getByRole('button', { name: 'Cerrar bienvenida' }).click();
+    const input = searchInput(page);
+    await input.click();
+    await input.fill('Sello');
+    await expect(filterPanel(page)).toBeVisible();
+    await page.getByRole('heading', { level: 1, name: 'Explora la biblioteca' }).click();
+    await expect(filterPanel(page)).toHaveCount(0);
+    await expect(input).not.toBeFocused();
+    await expect(input).toHaveValue('Sello');
+
+    // Con criterios el título está plegado: sirve el aire de la banda.
+    await ready(page, '/?pais=Colombia');
+    await input.click();
+    await expect(filterPanel(page)).toBeVisible();
+    const row = (await page.locator('.home-search__row').boundingBox())!;
+    await page.mouse.click(row.x + row.width / 3, row.y + 8);
+    await expect(filterPanel(page)).toHaveCount(0);
+    await expect(input).not.toBeFocused();
+    await expect(page).toHaveURL(/pais=Colombia/);
+  });
+
   test('U10b: Tab llega al campo sin abrir el panel', async ({ page }) => {
     await ready(page);
     const input = searchInput(page);
@@ -249,42 +291,48 @@ test.describe('desktop', () => {
     await expect(filterPanel(page)).toBeVisible();
   });
 
-  test('U10b: al abrir, el panel se despliega con --ease-expressive y las chips viajan con el campo en vez de saltar', async ({ page }) => {
-    await ready(page, '/?pais=Colombia&genero=Techno');
-    // FLIP: cada chip tiene una animación de transform con la duración y la curva
-    // del campo. Dura 140 ms: se lee en el mismo cuadro en que la lista cambia de
-    // alineación (el observador corre tras el flush de Svelte, con las animaciones
-    // ya creadas). Leerla después del clic llegaba tarde bajo la carga de la CI.
-    await page.locator('.home-search .pills').evaluate((list) => {
-      const registro = window as unknown as { __chipAnimations?: unknown };
-      const observer = new MutationObserver(() => {
-        if (list.classList.contains('pills--end')) return;
-        observer.disconnect();
-        registro.__chipAnimations = Array.from(list.querySelectorAll(':scope > li'), (item) => {
-          const animation = item.getAnimations()[0];
-          const timing = animation?.effect?.getTiming();
-          return animation ? { duration: timing?.duration, easing: timing?.easing } : null;
-        });
-      });
-      observer.observe(list, { attributes: true, attributeFilter: ['class'] });
-    });
+  test('U10b: aplicar filtros con el panel abierto suma chips a la derecha, sin que ninguna cambie de lado ni de línea', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await ready(page);
     await searchInput(page).click();
-    const easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
-    await expect(filterPanel(page)).toHaveCSS('animation-timing-function', easing);
+    await expect(filterPanel(page)).toHaveCSS('animation-timing-function', 'cubic-bezier(0.16, 1, 0.3, 1)');
     await expect(filterPanel(page)).toHaveCSS('animation-duration', '0.2s');
-    const chipAnimations = await (await page.waitForFunction(() => (window as unknown as { __chipAnimations?: unknown }).__chipAnimations)).jsonValue();
-    expect(chipAnimations).toEqual([{ duration: 140, easing }, { duration: 140, easing }]);
     await panelSettled(page);
+    // Cuadro a cuadro: las chips nunca pisan el campo ni bajan de su línea.
+    await page.evaluate(() => {
+      const w = window as unknown as { __fallos: string[]; __fin: boolean };
+      w.__fallos = []; w.__fin = false;
+      const tick = () => {
+        const campo = document.querySelector('.home-search__field')!.getBoundingClientRect();
+        for (const li of document.querySelectorAll('.home-search .pills > li')) {
+          const chip = li.getBoundingClientRect();
+          if (chip.left < campo.right - 1) w.__fallos.push(`encima ${chip.left} ${campo.right}`);
+          if (Math.abs(chip.top + chip.height / 2 - (campo.top + campo.height / 2)) > 2) w.__fallos.push(`línea ${chip.top}`);
+        }
+        if (document.documentElement.scrollWidth > window.innerWidth) w.__fallos.push('desborde');
+        if (!w.__fin) requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    const pais = filterPanel(page).locator('.cloud-campo').filter({ hasText: 'País' });
+    await pais.locator('summary').click();
+    for (const nombre of ['Chile', 'Colombia', 'Argentina']) {
+      await pais.locator('.tag', { hasText: nombre }).click();
+      await page.waitForTimeout(460);
+    }
     await page.getByRole('button', { name: 'Cerrar búsqueda' }).click();
-    await expect.poll(() => page.locator('.home-search .pills > li').first().evaluate((item) => item.getAnimations().length)).toBe(0);
+    await page.waitForTimeout(460);
+    const fallos = await page.evaluate(() => { const w = window as unknown as { __fallos: string[]; __fin: boolean }; w.__fin = true; return w.__fallos; });
+    expect(fallos.slice(0, 5)).toEqual([]);
+    await expect(page.locator('.home-search .chip-activo')).toHaveCount(3);
   });
 
-  test('U10b: el ancho crece con --motion-fast y sin transición con movimiento reducido', async ({ page }) => {
+  test('U10b: el ancho cambia con --motion-campo y sin transición con movimiento reducido', async ({ page }) => {
     await ready(page);
-    const field = page.locator('.home-search__field');
-    await expect(field).toHaveCSS('transition-duration', '0.14s');
-    await expect(field).toHaveCSS('transition-property', 'max-width');
-    await expect(field).toHaveCSS('transition-timing-function', 'cubic-bezier(0.16, 1, 0.3, 1)');
+    const field = page.locator('.home-search__linea');
+    await expect(field).toHaveCSS('transition-duration', '0.42s');
+    await expect(field).toHaveCSS('transition-property', 'width');
+    await expect(field).toHaveCSS('transition-timing-function', 'cubic-bezier(0.4, 0, 0.1, 1)');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(field).toHaveCSS('transition-property', 'none');
     // Con movimiento reducido el panel no se anima y las chips no viajan.

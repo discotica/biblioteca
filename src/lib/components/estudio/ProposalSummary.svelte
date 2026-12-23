@@ -2,6 +2,7 @@
   import ProposalDecisions from './ProposalDecisions.svelte';
   import type { ProposalOutcome } from './ProposalEditor.svelte';
   import { CONTRIBUTION_DOT_TONES } from '$lib/domain/contributionRows';
+  import { hasRatedRadar, radarSummary } from '$lib/domain/contributionContract';
   import { proposalCover } from '$lib/domain/proposalEditor';
   import { studioReleaseHref } from '$lib/domain/studio';
   import { proposalAction, proposalFields, relativeInboxDate, type ProposalFieldKey } from '$lib/domain/studioInbox';
@@ -43,6 +44,9 @@
   const artists = $derived(item.payload.primary_artists?.join(', ') ?? '');
   const cover = $derived(proposalCover(item));
   const sent = $derived(relativeInboxDate(item.submitted_at ?? item.updated_at));
+  const radar = $derived(radarSummary(item.payload.radar));
+  /** Sin el radar completo se puede aceptar como borrador, pero no publicar: se marca en Editar. */
+  const publishMissing = $derived(hasRatedRadar(item.payload.radar) ? [] : ['Radar']);
   const note = $derived(item.payload.team_note?.trim() ?? '');
   const shownDate = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? dateFormat.format(new Date(`${value}T00:00:00Z`)) : value);
 
@@ -84,6 +88,10 @@
         <dd class:summary__empty={!entry.value}>{entry.value ? (entry.key === 'release_date' ? shownDate(entry.value) : entry.value) : '—'}</dd>
       </div>
     {/each}
+    <div class="summary__field summary__field--wide">
+      <dt>Radar</dt>
+      <dd class:summary__empty={!radar}>{radar || 'Sin marcar'}</dd>
+    </div>
   </dl>
 
   {#if note}
@@ -119,6 +127,7 @@
               contribution={item}
               {role}
               {title}
+              {publishMissing}
               facts={{ artists, label: item.payload.label ?? '', date: item.payload.release_date ? shownDate(item.payload.release_date) : '' }}
               onerror={(text) => (error = text)}
               {ondone}
@@ -200,6 +209,7 @@
     padding: var(--tool-pad-panel-x);
   }
   .summary__field { min-width: 0; }
+  .summary__field--wide { grid-column: 1 / -1; }
   .summary__field dt {
     margin-bottom: var(--tool-gap-label);
     color: var(--color-texto-tenue);

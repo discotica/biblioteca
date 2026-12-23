@@ -34,12 +34,12 @@ for (const { name, viewport } of VIEWPORTS) {
         const half = 21; // 44px centrados: el punto a 21px del centro sigue dentro
         // Excepción "en línea" de WCAG 2.5.8: los nombres enlazados de los créditos
         // (U6), los enlaces dentro de un párrafo de lectura (U7) y el país y el sello
-        // de la línea "año · país · sello" (U8) y el enlace dentro del texto de una
+        // de la línea "año · país · sello" (U8), los géneros y países de la fila y el enlace dentro del texto de una
         // casilla (U12, "política de privacidad") son texto dentro de una línea; su
         // alto lo fija la línea de texto. El título de la tarjeta y de la fila (U8)
         // se estira sobre toda la información o la fila: su objetivo es ese bloque,
         // no la caja del texto (lo prueba u8-tarjeta.spec.ts).
-        const controls = Array.from(document.querySelectorAll<HTMLElement>('.lab :is(button, a[href], a[aria-disabled], input, select, textarea):not(.ui-credit-line__names a, .ui-credits a, .l-reading__body :is(p, li) a, .ui-checkbox__text a, .datos a, .card__titulo-enlace, .fila__titulo-enlace)'));
+        const controls = Array.from(document.querySelectorAll<HTMLElement>('.lab :is(button, a[href], a[aria-disabled], input, select, textarea):not(.ui-credit-line__names a, .ui-credits a, .l-reading__body :is(p, li) a, .ui-checkbox__text a, .datos a, .enlaces a, .card__titulo-enlace, .fila__titulo-enlace)'));
         const failed: string[] = [];
         for (const control of controls) {
           // Contenido de un <details> cerrado (índice de lectura en móvil): no se pinta.

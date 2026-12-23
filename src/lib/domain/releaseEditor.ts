@@ -7,6 +7,7 @@
  * quien decide. Aquí solo se reparten por sección para el índice.
  */
 import type { CatalogHistory, CatalogSnapshot } from '../services/adminCatalog';
+import { hasRatedRadar } from './contributionContract.ts';
 
 export type EditorSectionId = 'datos' | 'creditos' | 'clasificacion' | 'medios' | 'historial' | 'propuesta';
 export type EditorSection = { id: EditorSectionId; label: string };
@@ -37,6 +38,7 @@ const MISSING_SECTION: Record<string, EditorSectionId> = {
   'Artista principal': 'creditos',
   Género: 'clasificacion',
   País: 'clasificacion',
+  Radar: 'clasificacion',
   Portada: 'medios',
   'Link de compra': 'medios'
 };
@@ -52,7 +54,8 @@ export function primaryLink(snapshot: Pick<CatalogSnapshot, 'links'> | null) {
  * Lo que falta para publicar, con los nombres de E07 y en su orden. Es la
  * regla de publicación de E06: título, identificador, fecha, tipo, sello, un
  * artista principal, un género, un país, portada HTTPS y exactamente un
- * enlace principal HTTPS con proveedor.
+ * enlace principal HTTPS con proveedor. Y el radar, con los cinco ejes
+ * marcados por una persona.
  */
 export function missingFields(snapshot: CatalogSnapshot): string[] {
   const missing: string[] = [];
@@ -64,6 +67,7 @@ export function missingFields(snapshot: CatalogSnapshot): string[] {
   if (!snapshot.artist_ids.length) missing.push('Artista principal');
   if (!snapshot.genre_ids.length) missing.push('Género');
   if (!snapshot.country_ids.length) missing.push('País');
+  if (!hasRatedRadar(snapshot.radar)) missing.push('Radar');
   if (!isHttps(snapshot.cover_url)) missing.push('Portada');
   const primary = snapshot.links.filter((link) => link.is_primary);
   if (primary.length !== 1 || !primary[0].provider.trim() || !isHttps(primary[0].url)) missing.push('Link de compra');
@@ -218,6 +222,15 @@ export const FIELD_LABELS: Record<string, string> = {
   updated_at: 'Fecha de edición',
   source: 'Procedencia'
 };
+
+/**
+ * El motivo que guarda el historial cuando no se escribe una observación (es opcional; el servidor
+ * no admite uno vacío): qué se hizo y, al editar, qué campos cambiaron.
+ */
+export function automaticReason(operation: 'update' | 'publish' | 'archive', changes: readonly string[] = []): string {
+  const label = OPERATION_LABELS[operation];
+  return changes.length ? `${label}: ${changes.join(', ').toLowerCase()}` : label;
+}
 
 export const operationLabel = (operation: string) => OPERATION_LABELS[operation] ?? operation;
 

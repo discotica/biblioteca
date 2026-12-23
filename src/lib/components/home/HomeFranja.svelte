@@ -7,10 +7,10 @@
   //  - reducida: una banda de --franja-h-reducida sobre la que el buscador se
   //    superpone (margen negativo). Solo en desktop: en móvil la barra sticky
   //    y la hoja siguen siendo la búsqueda y no hay banda.
-  // U29b: tras el primer scroll (solo desktop) la franja con texto pasa a la
-  // forma reducida SIN cerrar nada: el texto queda montado pero oculto
-  // (visibility), con su estado, su sesión y la URL intactos. Quién y cuándo la
-  // reduce lo decide la página (franjaReduccion.ts); aquí solo hay estilo.
+  // Con el primer criterio de búsqueda la franja con texto pasa a la forma
+  // reducida SIN cerrar nada: el texto queda montado pero oculto (visibility),
+  // con su estado, su sesión y la URL intactos. Cuándo la reduce lo decide la
+  // página; aquí solo hay estilo.
   // El estado de la franja lo decide la página (qué hueco de texto hay); aquí no
   // hay lógica de scroll ni de URL.
   import { onMount, type Snippet } from 'svelte';
@@ -19,7 +19,7 @@
 
   type Props = {
     modo: 'bienvenida' | 'beta' | 'reducida';
-    /** Reducida por scroll: la forma de `reducida` aunque `modo` tenga texto (solo desktop). */
+    /** Hay criterios: la forma de `reducida` aunque `modo` tenga texto. */
     reducir?: boolean;
     /** La caja `.franja` y el lienzo, para que la página anime la reducción. */
     el?: HTMLElement | null;
@@ -38,8 +38,7 @@
     consulta.addEventListener('change', alCambiar);
     return () => consulta.removeEventListener('change', alCambiar);
   });
-  // En móvil nunca hay banda reducida: una reducción por scroll no cuenta allí.
-  const forma = $derived(reducir && !movil ? 'reducida' : modo);
+  const forma = $derived(reducir ? 'reducida' : modo);
   const conCampo = $derived(!(movil && forma === 'reducida'));
 </script>
 

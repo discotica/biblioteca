@@ -4,8 +4,9 @@
   import { page } from '$app/state';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
   import AccesoTitulo from '$lib/components/account/AccesoTitulo.svelte';
-  import RadarControls from '$lib/components/RadarControls.svelte';
-  import { Button, Checkbox, Combobox, Cover, Field, FormPanel, Icon, LoadingIndicator, Notice, Select, Textarea, type ComboboxOption } from '$lib/ui';
+  import RadarPips from '$lib/components/RadarPips.svelte';
+  import RadarVisual from '$lib/components/RadarVisual.svelte';
+  import { Button, Combobox, Cover, Field, FormPanel, Icon, LoadingIndicator, Notice, Select, Textarea, type ComboboxOption } from '$lib/ui';
   import { normalizeSearch } from '$lib/ui/combobox';
   import { user } from '$lib/stores/authStore';
   import { knownProfileRole, loadProfileRole } from '$lib/stores/profileRole';
@@ -20,9 +21,10 @@
     type ContributionStep
   } from '$lib/domain/contributionSteps';
   import {
-    RADAR_AXES,
     completeRadar,
     describeContributionError,
+    hasRatedRadar,
+    radarSummary,
     type CatalogCreation,
     type ContributionRadar
   } from '$lib/domain/contributionContract';
@@ -77,14 +79,8 @@
     release_date: 'release-date',
     genres: 'genres',
     countries: 'countries',
-    label: 'label'
-  };
-  const RADAR_LABELS: Record<(typeof RADAR_AXES)[number], string> = {
-    experimental: 'Experimental',
-    denso: 'Denso',
-    sintetico: 'Sintético',
-    bailable: 'Bailable',
-    rapido: 'Rápido'
+    label: 'label',
+    radar: 'radar'
   };
   const typeOptions = [{ value: '', label: 'Selecciona y confirma' }, ...RELEASE_TYPE_OPTIONS];
   const emptyRadar = (): ContributionRadar => ({ experimental: 0, denso: 0, sintetico: 0, bailable: 0, rapido: 0 });
@@ -99,7 +95,6 @@
   let countries = $state<string[]>([]);
   /** El sello es un Combobox de un solo valor: lista de cero o un nombre. */
   let labelValue = $state<string[]>([]);
-  let radarOn = $state(false);
   let radar = $state<ContributionRadar>(emptyRadar());
   let teamNote = $state('');
   let detectedMetadata = $state<DetectedMetadata>({});
@@ -247,7 +242,8 @@
   }
 
   function payload(): ContributionPayload {
-    const proposedRadar = radarOn ? completeRadar($state.snapshot(radar)) : null;
+    // A medias también se guarda, para retomar el borrador; enviar pide los cinco ejes.
+    const marked = Object.values(radar).some((level) => level > 0) ? completeRadar($state.snapshot(radar)) : null;
     return {
       version: 3,
       title: title.trim(),
@@ -258,7 +254,7 @@
       genres: clean(genres),
       countries: clean(countries),
       label,
-      ...(proposedRadar ? { radar: proposedRadar } : {}),
+      ...(marked ? { radar: marked } : {}),
       // La observación de admin va al historial (p_reason); en la propuesta sería la reseña.
       ...(teamNote.trim() && !isAdmin ? { team_note: teamNote.trim() } : {})
     };
@@ -284,9 +280,7 @@
     genres = [...(contribution.payload.genres ?? [])];
     countries = [...(contribution.payload.countries ?? [])];
     labelValue = contribution.payload.label ? [contribution.payload.label] : [];
-    const savedRadar = completeRadar(contribution.payload.radar);
-    radarOn = !!savedRadar;
-    radar = savedRadar ?? emptyRadar();
+    radar = completeRadar(contribution.payload.radar) ?? emptyRadar();
     teamNote = contribution.payload.team_note ?? '';
     detectedMetadata = contribution.detected_metadata ?? {};
     detectionState = contribution.detected_metadata?.source_available === false ? 'unavailable' : 'available';
@@ -540,7 +534,6 @@
     genres = [];
     countries = [];
     labelValue = [];
-    radarOn = false;
     radar = emptyRadar();
     teamNote = '';
     detectedMetadata = {};
@@ -570,7 +563,11 @@
   }
 
   const list = (values: string[]) => clean(values).join(', ');
-  const radarSummary = $derived(radarOn ? RADAR_AXES.map((axis) => `${RADAR_LABELS[axis]} ${radar[axis]}`).join(' · ') : '');
+  /** El aviso se quita en cuanto están los cinco ejes, sin esperar a «Continuar». */
+  const onRadar = (next: Record<string, number>) => {
+    if (fieldErrors.radar && hasRatedRadar(next)) fieldErrors = { ...fieldErrors, radar: undefined };
+  };
+  const radarLine = $derived(radarSummary(radar));
 </script>
 
 <svelte:head><title>Sugerir un lanzamiento — Discótica</title></svelte:head>
@@ -635,7 +632,7 @@
           {@render summaryRow('Géneros', list(genres))}
           {@render summaryRow('Países', list(countries))}
           {@render summaryRow('Sello', label)}
-          {@render summaryRow('Radar', radarSummary, 'Sin radar')}
+          {@render summaryRow('Radar', radarLine, 'Sin marcar')}
           {@render summaryRow('Nota', teamNote.trim(), 'Sin nota')}
         </dl>
       </section>
@@ -808,9 +805,21 @@
           />
           {@render similarWarning('label', labelValue, labelNames)}
         </div>
-        <div class="sugerir__radar">
-          <Checkbox bind:checked={radarOn} hint="Opcional. El equipo lo ajusta al revisar.">Proponer un radar</Checkbox>
-          {#if radarOn}<RadarControls bind:value={radar} compact />{/if}
+        <div
+          class="sugerir__radar"
+          id={FIELD_IDS.radar}
+          role="group"
+          tabindex="-1"
+          aria-labelledby="radar-label"
+          aria-describedby={fieldErrors.radar ? 'radar-hint radar-error' : 'radar-hint'}
+        >
+          <span class="sugerir__radar-label" id="radar-label">Radar</span>
+          <div class="sugerir__radar-box" class:sugerir__radar-box--error={!!fieldErrors.radar}>
+            <RadarPips bind:value={radar} spine={false} onchange={onRadar} />
+            <div class="sugerir__radar-chart" aria-hidden="true"><RadarVisual valores={radar} /></div>
+          </div>
+          <p class="sugerir__radar-hint" id="radar-hint">Cómo suena, del 1 al 5 en cada eje.</p>
+          {#if fieldErrors.radar}<p class="sugerir__radar-error" id="radar-error">{fieldErrors.radar}</p>{/if}
         </div>
       {:else if step === 3}
         <Textarea
@@ -853,7 +862,7 @@
               {@render summaryRow('Géneros', list(genres))}
               {@render summaryRow('Países', list(countries))}
               {@render summaryRow('Sello', label)}
-              {@render summaryRow('Radar', radarSummary, 'Sin radar')}
+              {@render summaryRow('Radar', radarLine, 'Sin marcar')}
             </dl>
           </div>
         </section>
@@ -947,8 +956,26 @@
   }
   /* Un campo y sus avisos de nombres parecidos. */
   .sugerir__group { display: grid; gap: var(--space-3); }
-  .sugerir__radar { display: grid; gap: var(--space-2); }
-  .sugerir__radar :global(.radar-field) { margin-top: 0; }
+  .sugerir__radar { display: grid; gap: var(--space-2); border-radius: var(--radius-sm); }
+  .sugerir__radar:focus { outline: none; }
+  .sugerir__radar-label { color: var(--color-texto-alto); font-size: var(--text-sm); font-weight: 600; }
+  .sugerir__radar-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-5);
+    padding: var(--space-4);
+    border: 1px solid var(--color-linea);
+    border-radius: var(--radius-sm);
+  }
+  .sugerir__radar-box--error { border-color: var(--color-danger-texto); }
+  /* Las letras del pentágono salen del dibujo: margen para que no se corten. */
+  .sugerir__radar-chart { width: var(--tool-editor-radar); }
+  .sugerir__radar-chart :global(svg) { overflow: visible; }
+  .sugerir__radar-hint,
+  .sugerir__radar-error { margin: 0; color: var(--color-texto-tenue); font-size: var(--text-2xs); line-height: 1.45; }
+  .sugerir__radar-error { color: var(--color-danger-texto); }
 
   .sugerir__evidence figcaption { color: var(--color-texto-tenue); font-size: var(--text-2xs); line-height: 1.45; }
 

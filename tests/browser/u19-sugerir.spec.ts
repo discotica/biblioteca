@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { RADAR, marcarRadar } from './apoyo/radar';
 
 // U19 G2 — Sugerir: un solo flujo para crear, para todos los roles. Supabase simulado con los RPC
 // que documentó G1 (expediente de U19, «Contrato del servidor»); los permisos y la validación
@@ -173,6 +174,7 @@ async function completeData(page: Page, label = 'Independiente') {
   await page.keyboard.press('Escape');
   await combobox(page, 'Sello').click();
   await page.getByRole('option', { name: label, exact: true }).click();
+  await marcarRadar(page);
 }
 
 for (const role of ['comunidad', 'colaborador'] as const) {
@@ -194,7 +196,7 @@ for (const role of ['comunidad', 'colaborador'] as const) {
     expect(calls.submit).toHaveLength(1);
     expect(calls.submit[0].p_payload).toEqual({
       version: 3, title: 'Pulso I', primary_artists: ['Artista detectado'], collaborators: [], release_type: 'compilado',
-      release_date: '2026-09-18', genres: ['Ambient'], countries: ['Colombia'], label: 'Independiente', team_note: 'Lo escuché en la radio.'
+      release_date: '2026-09-18', genres: ['Ambient'], countries: ['Colombia'], label: 'Independiente', radar: RADAR, team_note: 'Lo escuché en la radio.'
     });
     const done = page.getByRole('status').filter({ hasText: 'Propuesta enviada' });
     if (role === 'comunidad') {
@@ -237,10 +239,14 @@ for (const width of [390, 1440]) {
     await addChip(page, 'Países', 'chi', 'Chile');
     await page.keyboard.press('Escape');
     await addChip(page, 'Sello', 'Sello nuevo', 'Añadir «Sello nuevo»', 'Sello nuevo');
-    // Radar opcional, con los controles del editor.
-    await page.getByRole('checkbox', { name: /^Proponer un radar/ }).check();
-    await page.getByLabel('Experimental').fill('4');
-    await page.getByLabel('Bailable').fill('2');
+    // Radar obligatorio, con los controles del editor: a medias no se avanza.
+    await page.getByRole('button', { name: 'Experimental: 4 de 5' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByText('Marca los cinco ejes del radar.')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Radar', exact: true })).toBeFocused();
+    await marcarRadar(page, { ...RADAR, experimental: 3 });
+    // Con los cinco, el aviso se quita solo.
+    await expect(page.getByText('Marca los cinco ejes del radar.')).toHaveCount(0);
     await shot(page, `2-datos-${width}`);
     await page.getByRole('button', { name: 'Continuar' }).click();
 
@@ -251,7 +257,7 @@ for (const width of [390, 1440]) {
     const summary = page.locator('dl');
     await expect(summary).toContainText('Artista detectado, Artista nueva');
     await expect(summary).toContainText('Sello nuevo');
-    await expect(summary).toContainText('Experimental 4 · Denso 0 · Sintético 0 · Bailable 2 · Rápido 0');
+    await expect(summary).toContainText('Experimental 3 · Denso 3 · Sintético 5 · Bailable 2 · Rápido 1');
     await expect(page.getByRole('button', { name: 'Enviar a revisión' })).toHaveCount(0);
     await shot(page, `4-enviar-${width}`);
     await page.getByRole('button', { name: 'Crear borrador' }).click();
@@ -268,7 +274,7 @@ for (const width of [390, 1440]) {
       p_payload: {
         version: 3, title: 'Pulso I', primary_artists: ['Artista detectado', 'Artista nueva'], collaborators: ['Invitado nuevo'],
         release_type: 'compilado', release_date: '2026-09-18', genres: ['Techno'], countries: ['Chile'], label: 'Sello nuevo',
-        radar: { experimental: 4, denso: 0, sintetico: 0, bailable: 2, rapido: 0 }
+        radar: { ...RADAR, experimental: 3 }
       }
     });
 
@@ -389,6 +395,7 @@ test('U19 sello: es obligatorio, «Independiente» va fijo arriba y avisa de nom
   await addChip(page, 'Géneros', 'amb', 'Ambient');
   await addChip(page, 'Países', 'col', 'Colombia');
   await page.keyboard.press('Escape');
+  await marcarRadar(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByText('El sello es obligatorio. Si es autoeditado, elige «Independiente».')).toBeVisible();
   await expect(combobox(page, 'Sello')).toBeFocused();

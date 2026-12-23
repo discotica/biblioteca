@@ -388,6 +388,11 @@
   --card-pad: var(--space-4);
   --card-title-lines: 2;
   --row-cover: 56px;
+  /* Columnas de la fila y de su cabecera (LanzamientosCabecera), que se eligen por
+     el ancho del contenedor: desde 680 sin radar, desde 1024 con radar.
+     Portada · lanzamiento · géneros · país · sello · fecha · [radar] · compartir. */
+  --row-cols-md: var(--row-cover) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .85fr) minmax(0, .95fr) 5rem var(--target-touch);
+  --row-cols-lg: var(--row-cover) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, .85fr) 5.75rem 40px var(--target-touch);
 
   /* ---- Colecciones y perfil (U14) ---------------------------------------------
      Mosaico de colección: 2 × 2 portadas con --mosaic-gap entre ellas.
@@ -418,8 +423,8 @@
   --text-franja-m: 3rem;                      /* 48 · móvil */
   --text-franja-m-lh: 2.875rem;               /* 46 */
   --text-franja-reducida: 1.75rem;            /* 28 */
-  --franja-buscador-w: 560px;
-  --franja-buscador-w-reducida: 420px;
+  --franja-buscador-w: 560px;                 /* lo menos que mide el campo con chips al lado (como mucho, media fila) */
+  --franja-titulo-reducido-w: 20rem;          /* tope de «Explora la biblioteca»; se pliega a 0 */
   --franja-buscador-h: 56px;
   --franja-buscador-h-reducida: var(--control-h-form);
 
@@ -546,6 +551,10 @@
   /* Arranque rápido y frenada larga, sin rebote (y ≤ 1): lo que se despliega
      desde su disparador (panel de búsqueda, U10b). */
   --ease-expressive: cubic-bezier(0.16, 1, 0.3, 1);
+  /* El buscador del inicio al cambiar de ancho o de sitio: arranca suave y se
+     asienta despacio, para que se lea como un gesto y no como un salto. */
+  --motion-campo: 420ms;
+  --ease-campo: cubic-bezier(0.4, 0, 0.1, 1);
 
   /* ---- Foco y área segura --------------------------------------------------- */
   --focus-ring-color: var(--color-acento);

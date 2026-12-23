@@ -7,9 +7,9 @@
   // U10b: en desktop el campo de texto de HomeSearchBar abre el panel; en
   // móvil el campo va en la barra y Filtros abre la hoja. U29: la franja de
   // entrada (campo de pulso) aloja la bienvenida o la nota beta en un solo hueco,
-  // ninguna modal; sin ellas queda la banda reducida con el buscador. U29b:
-  // en desktop esa banda reducida también es a donde pasa la franja con texto
-  // tras el primer scroll hacia abajo (franjaReduccion.ts; solo lee el scroll).
+  // ninguna modal; sin ellas queda la banda reducida con el buscador. Con el
+  // primer criterio de búsqueda la franja con texto pasa a esa banda y el título
+  // «Explora la biblioteca» deja su sitio al campo (franjaReduccion.ts).
   import { getContext, onMount } from 'svelte';
   import LanzamientoModal from '$lib/components/LanzamientoModal.svelte';
   import BetaInvitation from '$lib/components/BetaInvitation.svelte';
@@ -37,7 +37,7 @@
     replaceWithCanonicalQuery, restoreUnderlyingScroll, searchHref as searchHrefFor, startModalSession, takeBootModalEntry
   } from '$lib/ui/homeUrl';
   import { observeMobileSearchChrome } from '$lib/ui/mobileSearchChrome';
-  import { alAsentarseElScroll, animarFranja, esMovil, medirFranja, movimientoReducido, observarScrollFranja } from '$lib/ui/franjaReduccion';
+  import { animarFranja, esMovil, medirFranja, movimientoReducido } from '$lib/ui/franjaReduccion';
   import { readViewPreference, writeViewPreference } from '$lib/ui/viewPreference';
   import { parseBetaInvitation, removeBetaInvitationParams } from '$lib/domain/betaInvitation';
   import { WELCOME_CONTENT } from '$lib/content/welcome';
@@ -72,17 +72,23 @@
   // El campo de texto de desktop: destino del cierre de la nota beta.
   let desktopSearchInputEl;
   let betaInvitation = null;
-  let welcomeVisible = false;
-  // U29b: la franja con texto pasa a la forma reducida tras el primer scroll
-  // hacia abajo y SE QUEDA así hasta que la página se desmonte (una visita).
-  // No cierra nada: la sesión de la bienvenida y beta/nombre de la URL siguen
-  // como estaban, y subir de nuevo no la reexpande (sin bucle con el scroll).
+  // Se decide antes del primer pintado: al esperar a la carga, la página
+  // arrancaba con la banda y saltaba 340 px al aparecer la bienvenida.
+  let welcomeVisible = consumeWelcomeDecision(welcomeSession?.initialPath, get(page).url.searchParams);
+  // La franja con texto pasa a la forma reducida con el primer criterio y SE
+  // QUEDA así hasta que la página se desmonte (una visita). No cierra nada: la
+  // sesión de la bienvenida y beta/nombre de la URL siguen como estaban.
   let franjaReducida = false;
+  // false durante la carga inicial; ver aplicarTodosLosFiltros.
+  let franjaPorCriterio = false;
   let franjaEl = null;
   let franjaCampoEl = null;
   let transicionFranja = null;
-  let cancelarReduccionPendiente = null;
   $: franjaSinTexto = !betaInvitation && !welcomeVisible;
+  // Mientras carga el catálogo cuentan los criterios de la URL: sin esto el título
+  // de la banda aparecía y se plegaba al entrar por un enlace con filtros.
+  const criteriosDeEntrada = hasSearchCriteria(parseSearchState(get(page).url.searchParams).state);
+  $: conCriterios = franjaPorCriterio ? hasSearchCriteria(searchState) : criteriosDeEntrada;
 
   // Modal
   let lanzamientoActivo = null;
@@ -95,8 +101,8 @@
   async function abrirModal(lanzamiento) {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // El modal fija el scroll de fondo (E17, overlay.ts) y lo restaura al cerrar:
-    // la franja se reduce antes, nunca con el fondo bloqueado.
-    await franjaEnFormaFinal();
+    // una transición de la franja en curso termina antes, nunca con el fondo bloqueado.
+    terminarAnimacionFranja();
     // A card already carries the canonical release it was listed from: open at
     // once instead of paying two sequential round trips (resolver + lookup).
     // Only legacy rows, which have no canonical identity yet, go through the resolver.
@@ -152,10 +158,6 @@
     const nextQs = params.toString();
     if (nextQs === currentQuery()) return;
     await replaceSearchHref(nextQs ? `?${nextQs}` : '/', currentModalEntry());
-  }
-
-  function decideWelcome() {
-    welcomeVisible = consumeWelcomeDecision(welcomeSession?.initialPath, get(page).url.searchParams);
   }
 
   function closeWelcome() {
@@ -290,47 +292,38 @@
   $: contarFiltrosActivos = countActiveFilters(searchState);
 
   function refsFranja() {
+    const buscador = desktopSearchInputEl?.closest('.home-search') ?? null;
     return {
       franja: franjaEl,
       campo: franjaCampoEl,
-      fila: desktopSearchInputEl?.closest('.home-search__row') ?? null,
-      entrada: desktopSearchInputEl?.closest('.home-search__field') ?? null,
+      fila: buscador,
+      internos: buscador
+        ? [['.home-search__field', '.home-search__row'], ['.filtros-wrap', '.filtros-wrap']]
+            .map(([mide, mueve]) => ({ mide: buscador.querySelector(mide), mueve: buscador.querySelector(mueve) }))
+            .filter(({ mide, mueve }) => mide && mueve)
+        : [],
       grilla: resultadosGridEl ?? null
     };
   }
 
-  // Devuelve si había algo que reducir. Solo cambia estado de presentación:
-  // nunca escribe el scroll, la URL ni el historial. La animación (FLIP) se
-  // monta tras aplicar la forma final y se puede cancelar para llegar a ella.
+  // Solo cambia estado de presentación: nunca escribe el scroll, la URL ni el
+  // historial. La animación (FLIP) se monta tras aplicar la forma final y se
+  // puede cancelar para llegar a ella.
   function reducirFranja({ instantanea = false } = {}) {
-    if (franjaReducida) return true;
-    if (!franjaEl || esMovil() || franjaSinTexto) return false;
-    const animar = !instantanea && !movimientoReducido();
-    // Si venía expandiéndose, parte de donde está ahora mismo.
-    const antes = animar ? medirFranja(refsFranja()) : null;
-    terminarAnimacionFranja();
+    if (franjaReducida) return;
+    if (instantanea || !franjaEl || franjaSinTexto || esMovil() || movimientoReducido()) {
+      franjaReducida = true;
+      return;
+    }
+    const antes = medirFranja(refsFranja());
     const focoEnTexto = franjaEl.contains(document.activeElement);
     // Síncrono de punta a punta: el estado final se vuelca al DOM y la animación
     // arranca en la misma tarea. Con un `await tick()` por medio, un cuadro podía
-    // pintarse con la forma final antes de que existiera la animación (un
-    // parpadeo de la grilla ya reducida).
+    // pintarse con la forma final antes de que existiera la animación.
     flushSync(() => { franjaReducida = true; });
     // El texto pasa a estar oculto: el foco que tuviera dentro va al campo.
     if (focoEnTexto) desktopSearchInputEl?.focus({ preventScroll: true });
-    if (antes) transicionFranja = animarFranja(refsFranja(), antes, 'reducir');
-    return true;
-  }
-
-  // De vuelta en el tope: la franja recupera su texto (bienvenida o nota) con
-  // la transición inversa. Como reducir, solo cambia presentación.
-  function expandirFranja() {
-    cancelarReduccionPendiente?.();
-    cancelarReduccionPendiente = null;
-    if (!franjaReducida || !franjaEl || esMovil() || franjaSinTexto) return;
-    const antes = movimientoReducido() ? null : medirFranja(refsFranja());
-    terminarAnimacionFranja();
-    flushSync(() => { franjaReducida = false; });
-    if (antes) transicionFranja = animarFranja(refsFranja(), antes, 'expandir');
+    transicionFranja = animarFranja(refsFranja(), antes);
   }
 
   function terminarAnimacionFranja() {
@@ -338,21 +331,11 @@
     transicionFranja = null;
   }
 
-  // Lleva la franja a su forma final al instante (si tocaba reducirla) y espera
-  // a que el DOM la refleje. Se usa antes de todo lo que fija o mide una
-  // posición de scroll: la reducción mueve lo que hay bajo ella, y no puede
-  // hacerlo con una medida o un bloqueo ya tomados.
-  async function franjaEnFormaFinal() {
-    reducirFranja({ instantanea: true });
+  async function desplazarAGrilla() {
+    // La grilla se mide con la franja quieta: con una reducción a medias, el
+    // scroll aterrizaría tantos píxeles más abajo como ya hubiera encogido.
     terminarAnimacionFranja();
     await tick();
-  }
-
-  async function desplazarAGrilla() {
-    // La grilla se mide con la franja ya en su forma final: si el scroll a la
-    // grilla corriera con la reducción a medias, aterrizaría tantos píxeles
-    // más abajo como ya hubiera encogido la franja. Aquí no se anima.
-    await franjaEnFormaFinal();
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     resultadosGridEl?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
   }
@@ -407,7 +390,6 @@
   }
 
   let mounted = false;
-  let welcomeDecided = false;
 
   async function initialize() {
     cargandoTSV = true;
@@ -428,9 +410,6 @@
     const parsed = parseSearchState(get(page).url.searchParams);
     searchState = parsed.state;
     unknownSearchParams = parsed.unknown;
-    // Un reintento tras un fallo no vuelve a decidir la bienvenida.
-    if (!welcomeDecided) decideWelcome();
-    welcomeDecided = true;
     await canonizarURLActual();
     // U29: la nota beta ya no es un diálogo que tarde en recibir un clic. Se monta
     // con la URL ya canónica; si no, un cierre inmediato la limpiaba y la
@@ -438,6 +417,7 @@
     syncBetaInvitation(get(page).url.searchParams);
 
     aplicarTodosLosFiltros();
+    franjaPorCriterio = true;
 
     // Abrir modal si la URL tiene ?modal=[slug]
     const modalSlug = searchState.modal;
@@ -484,25 +464,8 @@
       onViewport: () => {}
     });
     void initialize();
-    const stopFranja = observarScrollFranja({
-      alExpandir: expandirFranja,
-      alReducir: () => {
-        if (franjaReducida || !franjaEl || franjaSinTexto || esMovil()) return;
-        // Con la franja a la vista, reduce ya y con transición.
-        if (franjaEl.getBoundingClientRect().bottom > 0) { reducirFranja(); return; }
-        // Entera fuera de la vista no hay nada que animar, y reducir en mitad de
-        // un salto de scroll mueve lo que se está pulsando: se espera al reposo.
-        cancelarReduccionPendiente ??= alAsentarseElScroll(() => {
-          cancelarReduccionPendiente = null;
-          const caja = franjaEl?.getBoundingClientRect();
-          reducirFranja({ instantanea: !caja || caja.bottom <= 0 });
-        });
-      }
-    });
     return () => {
       mounted = false;
-      stopFranja();
-      cancelarReduccionPendiente?.();
       terminarAnimacionFranja();
       document.removeEventListener('click', manejarClickGlobal);
       stopMobileSearchChrome();
@@ -530,6 +493,11 @@
     coincidencias = evaluation.matches;
     coincidenciasExactas = evaluation.exact;
     coincidenciasAproximadas = evaluation.approximate;
+
+    // Con un criterio, la bienvenida deja el sitio a los resultados. Al entrar con
+    // la URL ya filtrada no pasa por aquí: una invitación con filtros se lee. Va
+    // tras los resultados: la animación mide la página con ellos ya puestos.
+    if (franjaPorCriterio && hasSearchCriteria(searchState)) reducirFranja({ instantanea: skipURL });
 
     if (!skipURL && !syncingFromURL) void navegarEstado();
   }
@@ -562,7 +530,7 @@
 <!-- Va después de la barra móvil: en móvil solo muestra la banda de chips. -->
 <HomeSearchBar
   bind:open={mostrarPanelFiltros} {lanzamientos} valores={filtrosSeleccionados} pills={activePills}
-  compacta={franjaSinTexto || franjaReducida} titulo={WELCOME_CONTENT.bandTitle}
+  compacta={franjaSinTexto || franjaReducida} titulo={WELCOME_CONTENT.bandTitle} {conCriterios}
   bind:radarRef bind:inputEl={desktopSearchInputEl}
   on:remove={(event) => quitarPill(event.detail)}
   on:filtrar={actualizarFiltros} on:filtrarRadar={actualizarRadar} on:reset={reiniciarFiltrosYRadar}

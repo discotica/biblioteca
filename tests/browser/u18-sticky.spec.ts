@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 // fuera del Estudio, y las pruebas de E14/E15 pasaban igual porque solo miraban
 // `data-header-visible`/`data-search-visible`. Estas miden la geometría.
 
-const rows = Array.from({ length: 18 }, (_, index) => ({
+const rows = Array.from({ length: 30 }, (_, index) => ({
   id: `18181818-1818-4181-8181-${String(index + 1).padStart(12, '0')}`,
   slug: `release-u18-${index + 1}`,
   title: `Release U18 ${index + 1}`,

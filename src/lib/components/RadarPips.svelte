@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RADAR_AXES, type RadarAxis } from '$lib/domain/contributionContract';
+  import { RADAR_AXES, RADAR_LABELS, type RadarAxis } from '$lib/domain/contributionContract';
 
   // Ejes del radar con cinco puntos cada uno (E11, U10). U22: salen de RadarFiltros para que la
   // búsqueda y el editor del Estudio usen el mismo control. Pulsar el punto elegido lo deja en 0.
@@ -17,25 +17,19 @@
 
   let { value = $bindable(), spine = true, onchange, class: className = '' }: Props = $props();
 
-  const LABELS: Record<RadarAxis, string> = {
-    experimental: 'Experimental',
-    denso: 'Denso',
-    sintetico: 'Sintético',
-    bailable: 'Bailable',
-    rapido: 'Rápido'
-  };
-
   const level = (key: RadarAxis) => value?.[key] ?? 0;
 
   function elegir(key: RadarAxis, n: number) {
-    value = { ...value, [key]: level(key) === n ? 0 : n };
+    // Siempre los cinco ejes: el contrato no admite un radar a medias.
+    const axes = Object.fromEntries(RADAR_AXES.map((axis) => [axis, level(axis)]));
+    value = { ...axes, [key]: level(key) === n ? 0 : n };
     onchange?.(value);
   }
 </script>
 
 <div class="radar-ejes {className}" class:radar-ejes--sin-eje={!spine}>
   {#each RADAR_AXES as key (key)}
-    {@const label = LABELS[key]}
+    {@const label = RADAR_LABELS[key]}
     <div class="eje-row" class:eje-row--active={level(key) > 0} role="group" aria-label={label}>
       <span class="eje-label" aria-hidden="true">{label}</span>
       <div class="pips" style="--n:{level(key)}">

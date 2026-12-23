@@ -70,6 +70,15 @@ test('orden explícito mantiene grupos, y empates usan fecha e identidad estable
   assert.deepEqual(ties.map((match) => match.release.id), ['a', 'b']);
 });
 
+test('más antiguo sin criterios: ascendente, y las fechas vacías o imposibles al final en los dos sentidos', () => {
+  const dated = [
+    release('typo', { release_date: '0202-08-15' }), release('new', { release_date: '2026-01-01' }),
+    release('none', { release_date: '' }), release('old', { release_date: '1998-01-01' }), release('mid', { release_date: '2015-01-01' })
+  ];
+  assert.deepEqual(matchReleases(dated, { order: 'fecha-asc' }).matches.map((match) => match.release.id), ['old', 'mid', 'new', 'none', 'typo']);
+  assert.deepEqual(matchReleases(dated, {}).matches.map((match) => match.release.id), ['new', 'mid', 'old', 'none', 'typo']);
+});
+
 test('sin criterios incluye todo por fecha descendente y consultas sin coincidencia quedan vacías', () => {
   const dated = [release('old', { release_date: '2025-01-01' }), release('new', { release_date: '2026-01-01' })];
   assert.deepEqual(matchReleases(dated, {}).matches.map((match) => match.release.id), ['new', 'old']);

@@ -168,7 +168,7 @@ for (const width of widths) {
       await expect(page.locator('.editor__dirty')).toHaveText('Sin cambios');
 
       // Sin cambios: el payload es el snapshot tal como llegó (E07 hacía lo mismo).
-      await page.getByPlaceholder('¿Qué cambió?').fill('Revisión sin cambios');
+      await page.getByPlaceholder(/^Observación/).fill('Revisión sin cambios');
       await save(page).click();
       await expect(feedback(page)).toHaveText('Cambios guardados.');
       expect(writes[0]).toEqual({
@@ -188,7 +188,7 @@ for (const width of widths) {
       await page.getByRole('button', { name: 'Experimental: 1 de 5' }).click();
       await page.getByLabel('Compra o escucha').fill('https://soundcloud.com/luca/killing');
       await expect(page.locator('.editor__dirty')).toHaveText('6 cambios · título, artistas principales, colaboradores, géneros, radar, enlaces');
-      await page.getByPlaceholder('¿Qué cambió?').fill('Corrección completa');
+      await page.getByPlaceholder(/^Observación/).fill('Corrección completa');
       await save(page).click();
       await expect(feedback(page)).toHaveText('Cambios guardados.');
       expect(writes[1].body).toEqual({
@@ -209,17 +209,10 @@ for (const width of widths) {
       await noHorizontalOverflow(page);
     });
 
-    test('archivar: desde "Más acciones", con observación y la operación de E06', async ({ page }) => {
+    test('archivar: desde "Más acciones", sin observación y con la operación de E06', async ({ page }) => {
       const writes = await mockAdmin(page);
       await openRelease(page);
-      // Sin observación no se abre la confirmación.
-      await page.getByRole('button', { name: 'Más acciones' }).click();
-      await page.getByRole('menuitem', { name: 'Archivar lanzamiento' }).click();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-      await expect(feedback(page)).toHaveText('Añade una observación del cambio. El historial auditado la exige.');
-      await expect(page.getByPlaceholder('¿Qué cambió?')).toBeFocused();
-
-      await page.getByPlaceholder('¿Qué cambió?').fill('Retiro editorial');
+      // La observación es opcional: sin ella, el historial guarda la operación.
       await page.getByRole('button', { name: 'Más acciones' }).click();
       await page.getByRole('menuitem', { name: 'Archivar lanzamiento' }).click();
       await page.getByRole('dialog', { name: 'Archivar lanzamiento' }).getByRole('button', { name: 'Archivar', exact: true }).click();
@@ -227,7 +220,7 @@ for (const width of widths) {
       await expect(page.locator('.editor__head')).toContainText('Archivado');
       expect(writes).toEqual([{
         rpc: 'admin_update_catalog_release',
-        body: { p_release_id: releaseId, p_expected_version: 4, p_payload: payloadOf(snapshot), p_reason: 'Retiro editorial', p_operation: 'archive' }
+        body: { p_release_id: releaseId, p_expected_version: 4, p_payload: payloadOf(snapshot), p_reason: 'Archivo', p_operation: 'archive' }
       }]);
     });
 
@@ -242,10 +235,6 @@ for (const width of widths) {
       await expect(sheet.getByText('Corrección editorial')).toBeVisible();
       await sheet.getByRole('button', { name: 'Revertir este cambio' }).click();
       const dialog = page.getByRole('dialog', { name: 'Revertir cambio' });
-      // Sin observación, el diálogo lo pide y no envía nada.
-      await dialog.getByRole('button', { name: 'Revertir cambio', exact: true }).click();
-      await expect(dialog.getByRole('alert')).toHaveText('Añade una observación para explicar la reversión.');
-      await dialog.getByLabel('Observación de la reversión').fill('Volver al título anterior');
       await dialog.getByRole('button', { name: 'Revertir cambio', exact: true }).click();
       await expect(feedback(page)).toHaveText('Cambio revertido mediante una nueva entrada auditada.');
       // La hoja se cierra con el diálogo: el resultado se lee en la barra y el foco vuelve al icono.
@@ -253,7 +242,7 @@ for (const width of widths) {
       await expect(open).toBeFocused();
       expect(writes).toEqual([{
         rpc: 'admin_revert_catalog_change',
-        body: { p_change_set_id: history.items[0].change_set_id, p_expected_version: 4, p_reason: 'Volver al título anterior' }
+        body: { p_change_set_id: history.items[0].change_set_id, p_expected_version: 4, p_reason: 'Reversión de «Corrección editorial»' }
       }]);
     });
 
@@ -291,7 +280,7 @@ test('arrastrar un colaborador delante del principal lo convierte en el primero 
   await guests.locator('.credit').filter({ hasText: 'Kelman Duran' }).dragTo(principal.locator('.credit').filter({ hasText: 'Luca Durán' }));
   await expect(principal.locator('.credit__name')).toHaveText(['Kelman Duran', 'Luca Durán']);
   await expect(guests.locator('.credit__name')).toHaveCount(0);
-  await page.getByPlaceholder('¿Qué cambió?').fill('Orden de créditos');
+  await page.getByPlaceholder(/^Observación/).fill('Orden de créditos');
   await save(page).click();
   await expect(feedback(page)).toHaveText('Cambios guardados.');
   expect(writes[0].body.p_payload).toEqual({ ...payloadOf(snapshot), artist_ids: [artistB, artistA], collaborator_ids: [] });

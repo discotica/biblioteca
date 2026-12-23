@@ -439,7 +439,7 @@ add('admin-publish-D', 'D', STUDIO, {
   setup: async (page) => {
     await openEditor(page);
     // U16: Archivar está en "Más acciones" y pide antes la observación.
-    await page.getByPlaceholder('¿Qué cambió?').fill('Archivo editorial');
+    await page.getByPlaceholder(/^Observación/).fill('Archivo editorial');
     await page.getByRole('button', { name: 'Más acciones' }).click();
     await page.getByRole('menuitem', { name: 'Archivar lanzamiento' }).click();
     await page.waitForSelector('[role=dialog]');

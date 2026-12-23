@@ -42,7 +42,7 @@ function proposal(id: string, title: string, over: Record<string, any> = {}) {
     payload: {
       version: 3, title, primary_artists: ['Artista del catálogo', 'Artista nueva uno', 'Artista nueva dos'], collaborators: [],
       release_type: 'compilado', release_date: '2026-09-18', genres: ['Techno'], countries: ['Colombia'], label: 'Sello nuevo',
-      team_note: 'Lo escuché en la radio.'
+      team_note: 'Lo escuché en la radio.', radar: { experimental: 3, denso: 2, sintetico: 4, bailable: 1, rapido: 5 }
     },
     payload_version: 3, payload_quality: 'confirmed',
     detected_metadata: { provider: 'bandcamp', source_available: true, title, artists: ['Artista del catálogo'], cover_url: 'https://images.example.test/compilado.jpg' },
@@ -289,7 +289,7 @@ test('admin: corrige, guarda y acepta publicando; el segundo guardado usa la ver
       version: 3, title: 'Compilado de la radio, vol. 1', primary_artists: ['Artista del catálogo', 'Artista nueva uno'], collaborators: [],
       release_type: 'compilado', release_date: '2026-09-18', genres: ['Techno'], countries: ['Colombia'], label: 'Sello del catálogo',
       // U23 (D7b): la reseña ya no se precarga con la nota; sin reseña guardada, no viaja.
-      team_note: 'Lo escuché en la radio.', cover_url: 'https://images.example.test/compilado.jpg'
+      team_note: 'Lo escuché en la radio.', radar: { experimental: 3, denso: 2, sintetico: 4, bailable: 1, rapido: 5 }, cover_url: 'https://images.example.test/compilado.jpg'
     }
   });
   // Cada guardado parte del updated_at que devolvió el anterior, tal cual (texto con microsegundos).

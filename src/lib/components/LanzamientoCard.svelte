@@ -5,9 +5,9 @@
   //
   // Altura estable: créditos, datos y géneros ocupan siempre una línea, aunque
   // estén vacíos o el texto sea largo; el título, una o dos. Las tarjetas de una
-  // misma fila de la grilla miden lo mismo (la celda se estira) y sus datos y
-  // géneros quedan alineados abajo; el aire de un título corto queda entre el
-  // título y los datos, solo si una vecina tiene dos líneas.
+  // misma fila de la grilla miden lo mismo (la celda se estira). Los datos van
+  // siempre pegados al título: si una vecina tiene dos líneas, el aire sobrante
+  // queda al pie de la tarjeta y no como un renglón en blanco bajo el título.
   //
   // Toda el área de información abre el lanzamiento: el enlace del título se
   // estira sobre ella y los demás controles quedan por encima (E04/R2).
@@ -110,8 +110,9 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
-    margin-block-end: auto;
   }
+  /* Compartir es más alto que una línea de título: centrado en ella, sin estirarla. */
+  .card__cabecera :global(.compartir) { margin-block: calc((var(--text-2xl) * 1.1 - var(--button-h-sm)) / 2); }
 
   /* Entre el 16 px de E04 y el --text-3xl que se veía (decisión del equipo,
      2026-10-07). Hasta dos líneas; uno más largo se recorta con elipsis y se
@@ -153,5 +154,10 @@
   .card__info :global(button) {
     position: relative;
     z-index: 2;
+  }
+  /* Los datos van pegados al título: sus 44 px táctiles crecen hacia abajo, no sobre él. */
+  .card__info :global(.datos__pais::after),
+  .card__info :global(.datos__sello::after) {
+    inset-block: calc(-1 * var(--space-2)) calc(100% + var(--space-2) - max(100% + var(--space-2), var(--target-touch)));
   }
 </style>

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 const rows = [
-  ...Array.from({ length: 13 }, (_, index) => release(`exact-${index + 1}`, `Exact ${index + 1}`, 'Electro', index + 1)),
-  ...Array.from({ length: 13 }, (_, index) => release(`approx-${index + 1}`, `Aproximado ${index + 1}`, 'House', index + 14))
+  ...Array.from({ length: 25 }, (_, index) => release(`exact-${index + 1}`, `Exact ${index + 1}`, 'Electro', index + 1)),
+  ...Array.from({ length: 25 }, (_, index) => release(`approx-${index + 1}`, `Aproximado ${index + 1}`, 'House', index + 26))
 ];
 
 function release(slug: string, title: string, genre: string, index: number) {
@@ -49,9 +49,9 @@ test('E13: pagina la secuencia agrupada sin ocultar ni duplicar el corte exacto/
   await page.goto('/?pais=Colombia&genero=Electro&p=2');
 
   await expect(page).toHaveURL(/pais=Colombia.*genero=Electro.*orden=match.*p=2/);
-  await expect(page.locator('.card--grid')).toHaveCount(12);
+  await expect(page.locator('.card--grid')).toHaveCount(24);
   await expect(page.locator('.resultados__grupo')).toHaveText('Resultados aproximados');
-  await expect(page.locator('.resultados__contador')).toHaveText('13–24 de 26 lanzamientos');
+  await expect(page.locator('.resultados__contador')).toHaveText('25–48 de 50 lanzamientos');
   expect(await page.locator('.card--grid').evaluateAll((cards) => {
     const names = cards.map((card) => card.textContent);
     return new Set(names).size === names.length;

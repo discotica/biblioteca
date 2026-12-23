@@ -33,7 +33,7 @@ function row(index: number, kind: 'artista' | 'sello') {
   };
 }
 
-const ARTIST_ROWS = Array.from({ length: 22 }, (_, index) => row(index, 'artista'));
+const ARTIST_ROWS = Array.from({ length: 26 }, (_, index) => row(index, 'artista'));
 const LABEL_ROWS = Array.from({ length: 14 }, (_, index) => row(index, 'sello'));
 const rows = [...ARTIST_ROWS, ...LABEL_ROWS];
 
@@ -79,18 +79,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(header.getByRole('heading', { level: 1 })).toHaveText('Artista U32');
       await expect(header.locator('dt')).toHaveText(['Países', 'Años', 'Sellos', 'Géneros', 'Lanzamientos']);
 
-      // Colombia (14) va antes que Perú (8); «LATAM» no es un país.
+      // Colombia (17) va antes que Perú (9); «LATAM» no es un país.
       await expect(dato(page, 'Países').locator('.ficha-dato__nombres a')).toHaveText(['Colombia', 'Perú']);
-      await expect(dato(page, 'Años')).toContainText('2000–2021');
-      await expect(dato(page, 'Lanzamientos')).toContainText('22');
+      await expect(dato(page, 'Años')).toContainText('2000–2025');
+      await expect(dato(page, 'Lanzamientos')).toContainText('26');
       // 10 sellos: «Independiente» no cuenta.
       await expectListaCompleta(page, 'Sellos', LABELS.length - 1);
       await expectListaCompleta(page, 'Géneros', GENRES.length);
       await expect(header).not.toContainText('Independiente');
       await expect(header).not.toContainText('LATAM');
 
-      // La superficie es la portada del lanzamiento más reciente (2021).
-      await expect(page.locator('.ficha-cabeza .ui-cenefa__portada')).toHaveAttribute('src', 'https://example.test/u32-artista-22.jpg');
+      // La superficie es la portada del lanzamiento más reciente (2025).
+      await expect(page.locator('.ficha-cabeza .ui-cenefa__portada')).toHaveAttribute('src', 'https://example.test/u32-artista-26.jpg');
 
       // El título va en su propia fila: la columna empieza debajo de él.
       const title = await header.getByRole('heading', { level: 1 }).boundingBox();
@@ -100,7 +100,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
       // Debajo, la barra de resultados y la rejilla de siempre.
       await expect(page.locator('.results-bar').getByRole('navigation', { name: 'Paginación superior de resultados' })).toContainText('1 de 2');
-      await expect(page.locator('.card--grid')).toHaveCount(12);
+      await expect(page.locator('.card--grid')).toHaveCount(24);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 

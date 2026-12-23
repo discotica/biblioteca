@@ -57,7 +57,7 @@ async function addTextChips(page: Page, words: string[]) {
 test.describe('desktop 1440', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('bienvenida: franja de 460 bajo el cabecero, título 102/92, campo de 560 y una sola instancia del campo', async ({ page }) => {
+  test('bienvenida: franja de 460 bajo el cabecero, título 102/92, campo a todo el ancho y una sola instancia del campo', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const welcome = page.locator('[data-welcome-banner]');
@@ -81,11 +81,11 @@ test.describe('desktop 1440', () => {
     await expect(canvas).toHaveCSS('pointer-events', 'none');
     expect(await canvas.evaluate((node) => node.closest('[aria-hidden="true"]') !== null)).toBe(true);
 
-    // Buscador: 560 × 56, a la izquierda del contenedor y 24 bajo la franja.
+    // Buscador: todo el ancho del contenedor × 56, 24 bajo la franja.
     await expect(searchField(page)).toHaveAttribute('placeholder', 'Buscar por país, género, artista, sello o álbum');
     const field = await box(page, '.home-search__field');
     const grid = await box(page, '.resultados__grid');
-    expect(Math.round(field.width)).toBe(560);
+    expect(Math.round(field.width)).toBe(Math.round(grid.width));
     expect(Math.round((await box(page, '.home-search .busqueda-input-row')).height)).toBe(56);
     expect(Math.round(field.x)).toBe(Math.round(grid.x));
     expect(Math.round(field.y - (franja.y + franja.height))).toBe(24);
@@ -141,7 +141,7 @@ test.describe('desktop 1440', () => {
     await expect(chips(page)).toHaveCount(4);
   });
 
-  test('con el panel abierto, las chips bajan, empiezan donde el campo y «N más» sigue abriendo el resto', async ({ page }) => {
+  test('con el panel abierto, las chips siguen a la derecha del campo, en su línea, y «N más» sigue abriendo el resto', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.locator('[data-welcome-banner]')).toBeVisible();
@@ -150,12 +150,16 @@ test.describe('desktop 1440', () => {
     await expect(page.locator('#panel-busqueda')).toBeVisible();
     const field = await box(page, '.home-search__field');
     const firstChip = (await chips(page).first().boundingBox())!;
-    expect(firstChip.y).toBeGreaterThan(field.y + field.height - 1);
-    expect(Math.abs(firstChip.x - field.x)).toBeLessThanOrEqual(1);
-    await expect(masButton(page)).toHaveText('1 más');
+    expect(Math.abs(firstChip.y + firstChip.height / 2 - (field.y + field.height / 2))).toBeLessThanOrEqual(1);
+    expect(firstChip.x).toBeGreaterThanOrEqual(field.x + field.width);
+    const mas = masButton(page);
+    await expect(mas).toHaveText('1 más');
+    await mas.click();
+    await expect(page.getByRole('group', { name: 'Más filtros activos' })).toBeVisible();
+    await expect(page.locator('#panel-busqueda')).toBeVisible();
   });
 
-  test('sin bienvenida ni nota: banda reducida de 120 con título 28, campo de 420 y tres chips más «N más»', async ({ page }) => {
+  test('con criterios: banda reducida de 120 sin título a la vista, el campo cede lo que miden las cuatro chips y «N más»', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?pais=Colombia&genero=Techno&a%C3%B1o=2024&type=EP&texto=zeta');
     await expect(page.locator('.card--grid').first()).toBeVisible();
@@ -165,15 +169,21 @@ test.describe('desktop 1440', () => {
     expect(Math.round(franja.height)).toBe(120);
     await expect(page.locator('canvas.ui-campo-pulso')).toHaveCount(1);
     const title = page.getByRole('heading', { level: 1, name: 'Explora la biblioteca' });
-    await expect(title).toHaveCSS('font-size', '28px');
+    await expect(title).toHaveCSS('opacity', '0');
     const field = await box(page, '.home-search__field');
-    expect(Math.round(field.width)).toBe(420);
+    const row = await box(page, '.home-search__row');
+    const primera = (await chips(page).first().boundingBox())!;
+    const ultima = (await masButton(page).boundingBox())!;
+    expect(field.width).toBeGreaterThanOrEqual(560);
+    expect(Math.abs(primera.x - (field.x + field.width) - 24)).toBeLessThanOrEqual(1);
+    expect(Math.abs(ultima.x + ultima.width - (row.x + row.width))).toBeLessThanOrEqual(1);
+    expect(Math.round(field.x)).toBe(Math.round((await box(page, '.resultados__grid')).x));
     expect(Math.round((await box(page, '.home-search .busqueda-input-row')).height)).toBe(48);
     // El campo queda centrado en la banda.
     expect(Math.abs(field.y + field.height / 2 - (franja.y + franja.height / 2))).toBeLessThanOrEqual(1);
 
-    await expect(chips(page)).toHaveCount(3);
-    await expect(masButton(page)).toHaveText('2 más');
+    await expect(chips(page)).toHaveCount(4);
+    await expect(masButton(page)).toHaveText('1 más');
   });
 
   test('la franja ocupa su altura sola: los resultados empiezan bajo ella y no se mueven al abrir el panel', async ({ page }) => {
@@ -220,9 +230,9 @@ test.describe('beta con flag activo', () => {
     const h1 = note.getByRole('heading', { level: 1, name: 'Hola, Laura' });
     await expect(h1).toHaveCSS('font-size', '102px');
     await expect(page.locator('canvas.ui-campo-pulso')).toHaveCount(1);
-    // Bajo la franja, el mismo buscador de 560 × 56.
+    // Bajo la franja, el mismo buscador.
     const field = await box(page, '.home-search__field');
-    expect(Math.round(field.width)).toBe(560);
+    expect(Math.round(field.width)).toBe(Math.round((await box(page, '.resultados__grid')).width));
     expect(Math.round((await box(page, '.home-search .busqueda-input-row')).height)).toBe(56);
   });
 

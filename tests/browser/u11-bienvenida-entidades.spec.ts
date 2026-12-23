@@ -5,7 +5,7 @@ import { expect, test, type Route } from '@playwright/test';
 // barra de resultados del inicio. Las reglas de sesión siguen en e20 y e19.
 
 function row(index: number) {
-  const own = index < 15;
+  const own = index < 27;
   return {
     id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, '0')}`,
     slug: `release-u11-${index + 1}`,
@@ -86,7 +86,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         const header = page.locator('.ficha-cabeza');
         await expect(header.getByRole('heading', { level: 1 })).toHaveText(name);
         await expect(header.locator('.l-page__eyebrow, .ficha-cabeza__acciones, select')).toHaveCount(0);
-        await expect(header.locator('.ficha-dato').filter({ hasText: 'Lanzamientos' })).toContainText('15');
+        await expect(header.locator('.ficha-dato').filter({ hasText: 'Lanzamientos' })).toContainText('27');
         await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('text-align', /start|left/);
         const title = await header.getByRole('heading', { level: 1 }).boundingBox();
         const crumbsBox = await crumbs.boundingBox();
@@ -101,7 +101,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         await expect(bar.getByRole('navigation', { name: 'Paginación superior de resultados' })).toContainText('1 de 2');
         await expect(bar.getByRole('combobox', { name: 'Ordenar por' })).toBeVisible();
         await expect(bar.locator('.ui-view-toggle')).toHaveCount(0);
-        await expect(page.locator('.card--grid')).toHaveCount(12);
+        await expect(page.locator('.card--grid')).toHaveCount(24);
 
         await bar.getByRole('combobox', { name: 'Ordenar por' }).selectOption('titulo-asc');
         await expect(page.locator('.card--grid').first()).toContainText('Release U11 01');

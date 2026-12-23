@@ -197,7 +197,7 @@ test('E07 valida en cliente y muestra el rechazo del servidor', async ({ page })
   expect(updateRequests).toBe(0);
 
   await page.getByPlaceholder('Título del lanzamiento').fill(snapshot.title);
-  await page.getByPlaceholder('¿Qué cambió?').fill('Validación de contrato');
+  await page.getByLabel(/^Observación/).first().fill('Validación de contrato');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('El servidor rechazó el payload de prueba.');
   expect(updateRequests).toBe(1);
@@ -236,7 +236,7 @@ test('E07 edita un borrador, lo publica y lo archiva sin cambiar UUID ni slug', 
   await page.getByRole('combobox', { name: 'Países' }).fill('Colom');
   await page.getByRole('option', { name: 'Colombia' }).click();
   await page.getByPlaceholder('https://…').fill('https://images.example.test/borrador.jpg');
-  await page.getByPlaceholder('¿Qué cambió?').fill('Publicación completa');
+  await page.getByLabel(/^Observación/).first().fill('Publicación completa');
   // U22: Publicar está en «Más acciones», con Archivar.
   await page.getByRole('button', { name: 'Más acciones' }).click();
   await page.getByRole('menuitem', { name: 'Publicar lanzamiento' }).click();
@@ -244,7 +244,7 @@ test('E07 edita un borrador, lo publica y lo archiva sin cambiar UUID ni slug', 
   await expect(page.locator('.editor__feedback')).toContainText('Lanzamiento publicado.');
   expect(writes[0]).toMatchObject({ p_release_id: releaseId, p_expected_version: 1, p_operation: 'publish', p_payload: { slug: canonicalSlug, title: 'Borrador de prueba' } });
 
-  await page.getByPlaceholder('¿Qué cambió?').fill('Archivo editorial');
+  await page.getByLabel(/^Observación/).first().fill('Archivo editorial');
   // U16: Archivar se separa de Guardar, en "Más acciones".
   await page.getByRole('button', { name: 'Más acciones' }).click();
   await page.getByRole('menuitem', { name: 'Archivar lanzamiento' }).click();
@@ -287,7 +287,7 @@ test('U19: sello y artista nuevos se crean al guardar, sin diálogos; los géner
   await expect(principal.locator('.credit').last().locator('.credit__new')).toHaveAttribute('title', 'No está en el catálogo: se crea al guardar.');
   await expect(principal.getByRole('button', { name: 'Seleccionar Artista nueva, nuevo, se crea al guardar' })).toBeVisible();
 
-  await page.getByPlaceholder('¿Qué cambió?').fill('Créditos y sello nuevos');
+  await page.getByLabel(/^Observación/).first().fill('Créditos y sello nuevos');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.locator('.editor__feedback')).toContainText('Cambios guardados.');
   // Una sola escritura: el servidor crea artista y sello en la misma transacción que guarda.
@@ -303,7 +303,7 @@ test('E07 recupera el snapshot ante un conflicto de versión', async ({ page }) 
     body: JSON.stringify({ code: '40001', message: 'stale write', details: null, hint: null })
   }));
 
-  await page.getByPlaceholder('¿Qué cambió?').fill('Edición concurrente');
+  await page.getByLabel(/^Observación/).first().fill('Edición concurrente');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Otra persona editó este lanzamiento');
   await expect(page.locator('.editor__version')).toHaveText('v4');
@@ -337,7 +337,7 @@ test('E07 presenta auditoría, conserva foco y ejecuta reversión confirmada', a
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(historyButton).toBeFocused();
-  await page.getByPlaceholder('¿Qué cambió?').fill('Restaurar estado anterior');
+  await page.getByLabel(/^Observación/).first().fill('Restaurar estado anterior');
   await historyButton.click();
   await trigger.click();
   await expect(dialog.getByLabel('Observación de la reversión')).toHaveValue('Restaurar estado anterior');

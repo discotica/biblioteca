@@ -3,7 +3,7 @@
 import { RADAR_AXES, type RadarVector, type SearchOrder, type SearchTerm } from './searchMatching.ts';
 import { createSearchState, entityDisplayName, hasActiveRadar, hasSearchCriteria, type SearchState } from './searchState.ts';
 
-export const RELEASES_PER_PAGE = 12;
+export const RELEASES_PER_PAGE = 24;
 
 /** Forma que esperan `Filtros` y `RadarFiltros`. Alias visual del único estado editable. */
 export interface SearchFilterValues {
@@ -95,7 +95,9 @@ export function availableOrders(state: SearchState): SearchOrderOption[] {
 }
 
 export function withFilterForm(state: SearchState, form: SearchFilterForm): SearchState {
-  const preserveOrder = hasSearchCriteria(state) ? state.order : undefined;
+  // «Más antiguo» es una elección y se conserva al filtrar; «Más reciente» sin criterios es el
+  // valor por defecto y cede a la coincidencia.
+  const preserveOrder = hasSearchCriteria(state) || state.order === 'fecha-asc' ? state.order : undefined;
   return createSearchState({
     ...state,
     countries: Array.isArray(form.pais) ? form.pais : (form.pais ? [form.pais] : []),

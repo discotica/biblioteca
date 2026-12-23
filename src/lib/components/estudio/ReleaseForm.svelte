@@ -5,7 +5,6 @@
   import { normalizeSearch } from '$lib/ui/combobox';
   import EditorCredits from './EditorCredits.svelte';
   import { SimilarEntries } from './similarEntries.svelte';
-  import { RADAR_AXES, completeRadar } from '$lib/domain/contributionContract';
   import { INDEPENDENT_LABEL } from '$lib/domain/suggestFlow';
   import {
     editorSectionAnchor,
@@ -73,8 +72,6 @@
     /** Sin etiqueta, la barra no lleva campo de nota (propuestas, U23: la nota va en el diálogo de cada decisión). */
     noteLabel?: string;
     notePlaceholder?: string;
-    noteRequired?: boolean;
-    noteElement?: HTMLInputElement;
     onnoteenter?: () => void;
     actions: Snippet;
     /** Las acciones en su propia fila, debajo de la nota (cuando son muchas). */
@@ -112,8 +109,6 @@
     note = $bindable(''),
     noteLabel = '',
     notePlaceholder = '',
-    noteRequired = false,
-    noteElement = $bindable(),
     onnoteenter,
     actions,
     stackActions = false,
@@ -156,7 +151,6 @@
     return [pinned, ...pending, ...labels.filter((label) => label.id !== independent?.id).map((label) => ({ value: label.id, label: label.name }))];
   });
   const pendingLabel = $derived(isPendingId(release.label_id) ? pendingName(release.label_id) : '');
-  const hasRadar = $derived(!!completeRadar(release.radar));
 
   // «Falta portada» con un pendiente; «Faltan 3» con varios. La lista completa, en el tooltip.
   const missingTip = $derived(`Para publicar falta: ${missing.join(', ')}.`);
@@ -175,9 +169,10 @@
     release.label_id = entry.id;
   }
 
-  const addRadar = () => (release.radar = Object.fromEntries(RADAR_AXES.map((axis) => [axis, 0])));
-  // Sin radar el payload lleva {} y el servidor lo borra (U19, admin_update_catalog_release).
-  const removeRadar = () => (release.radar = {});
+  // Sin ningún eje marcado no hay radar: el payload lleva {} (U19, admin_update_catalog_release).
+  const onRadar = (next: Record<string, number>) => {
+    if (Object.values(next).every((level) => !level)) release.radar = {};
+  };
 
   const formatDate = (value: string | null) =>
     value
@@ -316,24 +311,13 @@
             removeLabel={(text) => `Quitar país ${text}`}
           />
         </div>
-        {#if hasRadar}
-          <div class="editor__radar" role="group" aria-labelledby="editor-radar-title">
-            <div class="editor__radar-head">
-              <span class="editor__field-label" id="editor-radar-title">Radar</span>
-              <IconButton size="sm" icon="cerrar" label="Quitar radar" onclick={removeRadar} />
-            </div>
-            <div class="editor__radar-box">
-              <RadarPips bind:value={release.radar} spine={false} />
-              <div class="editor__radar-chart" aria-hidden="true"><RadarVisual valores={release.radar} /></div>
-            </div>
+        <div class="editor__radar" role="group" aria-labelledby="editor-radar-title">
+          <span class="editor__field-label" id="editor-radar-title">Radar</span>
+          <div class="editor__radar-box">
+            <RadarPips bind:value={release.radar} spine={false} onchange={onRadar} />
+            <div class="editor__radar-chart" aria-hidden="true"><RadarVisual valores={release.radar} /></div>
           </div>
-        {:else}
-          <div class="editor__more-row">
-            <button type="button" class="editor__more" onclick={addRadar}>
-              <span class="editor__more-icon" aria-hidden="true"><Icon name="agregar" size="sm" /></span>Radar
-            </button>
-          </div>
-        {/if}
+        </div>
       </div>
     </section>
 
@@ -387,9 +371,7 @@
           class="editor__note"
           label={noteLabel}
           hideLabel
-          required={noteRequired}
           bind:value={note}
-          bind:element={noteElement}
           placeholder={notePlaceholder}
           autocomplete="off"
           onkeydown={(event: KeyboardEvent) => { if (event.key === 'Enter') { event.preventDefault(); onnoteenter?.(); } }}
@@ -513,7 +495,7 @@
   }
   .editor__new--label { position: absolute; top: 0; right: 0; line-height: 1.5; }
 
-  /* «+ Datos técnicos» y «+ Radar»: se despliegan en el sitio. */
+  /* «+ Datos técnicos»: se despliega en el sitio. */
   .editor__tech-toggle { display: flex; align-items: flex-end; align-self: stretch; }
   .editor__more {
     display: inline-flex;
@@ -534,7 +516,6 @@
   .editor__more:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; border-radius: var(--radius-xs); }
   .editor__more-icon { display: flex; color: var(--color-acento); transition: transform var(--motion-fast) var(--ease-standard); }
   .editor__more[aria-expanded='true'] .editor__more-icon { transform: rotate(45deg); }
-  .editor__more-row { display: flex; }
   .editor__tech {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -547,7 +528,6 @@
 
   /* ---- Radar: los puntos de la búsqueda y el pentágono al lado --------- */
   .editor__radar { display: flex; flex-direction: column; gap: var(--tool-gap-label); }
-  .editor__radar-head { display: flex; align-items: center; gap: var(--tool-gap-remove); min-height: var(--control-h-sm); }
   .editor__radar-box {
     display: flex;
     flex-wrap: wrap;

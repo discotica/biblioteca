@@ -1,19 +1,22 @@
 <script lang="ts">
-  // Fila del modo lista (U8): las piezas de la tarjeta en versión densa.
+  // Fila del modo lista: las piezas de la tarjeta repartidas en columnas.
   //
-  // Portada · créditos, título y datos en tres líneas · compartir, en todos los
-  // anchos. Sin géneros: en una columna propia se recortaban (decisión del
-  // equipo durante U10, que prefirió la composición móvil).
+  // Se compone por el ancho de la propia fila, no de la ventana (en una colección
+  // comparte línea con el asa y «Quitar»):
+  // - desde 1024: lanzamiento · géneros · país · sello · fecha y tipo · radar;
+  // - desde 680: lo mismo sin radar y con el año en vez de la fecha;
+  // - por debajo: créditos, título y «año · país · sello» en tres líneas.
   //
-  // Sin radar: a 56 px no se lee. Toda la fila abre la ficha (el enlace del
-  // título se estira sobre ella), también la miniatura. Todas las filas miden
-  // lo mismo.
+  // Toda la fila abre la ficha (el enlace del título se estira sobre ella),
+  // también la miniatura. Todas las filas miden lo mismo.
   import { page } from '$app/stores';
   import { Cover, CreditLine } from '$lib/ui';
   import type { Release } from '$lib/domain/releases';
+  import FiltrosLanzamiento from './lanzamiento/FiltrosLanzamiento.svelte';
+  import RadarFila from './lanzamiento/RadarFila.svelte';
   import DatosLanzamiento from './lanzamiento/DatosLanzamiento.svelte';
   import CompartirLanzamiento from './lanzamiento/CompartirLanzamiento.svelte';
-  import { artistHref, isModifiedClick, releaseHref, summarizeRelease } from './lanzamiento/lanzamiento';
+  import { artistHref, isModifiedClick, labelHref, releaseHref, summarizeRelease } from './lanzamiento/lanzamiento';
 
   type Props = {
     lanzamiento: Release;
@@ -36,48 +39,61 @@
 </script>
 
 <article class="fila {className}">
-  <div class="fila__portada" aria-hidden="true">
-    <Cover src={datos.cover} alt="" radius="sm" />
-  </div>
-
-  <div class="fila__principal">
-    <div class="fila__creditos">
-      <CreditLine release={lanzamiento} hrefFor={artistHref(search)} />
+  <div class="fila__rejilla">
+    <div class="fila__portada" aria-hidden="true">
+      <Cover src={datos.cover} alt="" radius="sm" />
     </div>
-    <h3 class="fila__titulo">
-      <a class="fila__titulo-enlace" {href} title={datos.title} aria-label={`Abrir ${datos.title || 'lanzamiento'}`} onclick={onOpenClick}><span class="fila__titulo-texto">{datos.title}</span></a>
-    </h3>
-  </div>
 
-  <DatosLanzamiento class="fila__datos" year={datos.year} country={datos.country} label={datos.label} {search} />
-  <CompartirLanzamiento class="fila__compartir" slug={datos.slug} />
+    <div class="fila__principal">
+      <div class="fila__creditos">
+        <CreditLine release={lanzamiento} hrefFor={artistHref(search)} />
+      </div>
+      <h3 class="fila__titulo">
+        <a class="fila__titulo-enlace" {href} title={datos.title} aria-label={`Abrir ${datos.title || 'lanzamiento'}`} onclick={onOpenClick}><span class="fila__titulo-texto">{datos.title}</span></a>
+      </h3>
+      <DatosLanzamiento class="fila__datos" year={datos.year} country={datos.country} label={datos.label} {search} />
+    </div>
+
+    <div class="fila__celda fila__celda--generos"><FiltrosLanzamiento kind="genero" values={datos.genres} more={datos.moreGenres} {search} /></div>
+    <div class="fila__celda"><FiltrosLanzamiento kind="pais" values={datos.countries} {search} /></div>
+    <div class="fila__celda">
+      {#if datos.label}<a class="fila__sello" href={labelHref(datos.label, search)} title={datos.label}><span class="fila__sello-texto">{datos.label}</span></a>{/if}
+    </div>
+    <div class="fila__celda fila__celda--fecha">
+      <span class="fila__fecha">{datos.date}</span><span class="fila__ano">{datos.year}</span>
+      <span>{datos.type}</span>
+    </div>
+    <div class="fila__celda fila__celda--radar"><RadarFila radar={datos.radar} /></div>
+
+    <CompartirLanzamiento class="fila__compartir" slug={datos.slug} />
+  </div>
 </article>
 
 <style>
   /* Cada fila apila aparte: el área táctil de país y sello (H3) no pasa a la
      fila siguiente, que se pinta encima. */
   .fila {
+    container-type: inline-size;
     position: relative;
     isolation: isolate;
-    display: grid;
-    grid-template-columns: var(--row-cover) minmax(0, 1fr) auto;
-    grid-template-areas:
-      'portada principal compartir'
-      'portada datos compartir';
-    align-items: center;
-    column-gap: var(--space-3);
-    min-height: calc(var(--row-cover) + 2 * var(--space-2));
     box-sizing: border-box;
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
+    width: 100%;
     border-bottom: 1px solid var(--color-linea-sutil);
     transition: background var(--motion-fast) var(--ease-standard);
   }
   .fila:hover { background: var(--color-superficie-1); }
 
-  .fila__portada { grid-area: portada; align-self: center; }
-  .fila__principal { grid-area: principal; min-width: 0; align-self: end; }
-  .fila :global(.fila__datos) { grid-area: datos; align-self: start; }
-  .fila :global(.fila__compartir) { grid-area: compartir; }
+  .fila__rejilla {
+    display: grid;
+    grid-template-columns: var(--row-cover) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: calc(var(--row-cover) + 2 * var(--space-2));
+    box-sizing: border-box;
+    padding: var(--space-2);
+  }
+
+  .fila__principal { display: flex; flex-direction: column; min-width: 0; }
 
   .fila__creditos {
     display: flex;
@@ -109,9 +125,41 @@
     cursor: pointer;
   }
 
+  /* ---- Columnas ---- */
+  .fila__celda { display: none; min-width: 0; color: var(--color-texto-alto); font-size: var(--text-xs); line-height: 1.4; }
+  .fila__celda--generos { color: var(--color-acento-texto); }
+  .fila__celda--fecha { color: var(--color-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fila__celda--fecha > span { display: block; }
+  .fila__celda--fecha > .fila__fecha { display: none; }
+  .fila__sello { display: flex; width: fit-content; max-width: 100%; color: inherit; text-decoration: none; }
+  /* El truncado va en el texto: en el enlace recortaría el área táctil de 44. */
+  .fila__sello-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila__sello::after {
+    content: '';
+    position: absolute;
+    inset: calc((100% - var(--target-touch)) / 2) min(0px, calc((100% - var(--target-touch)) / 2));
+  }
+  .fila__sello:hover { color: var(--color-texto); text-decoration: underline; }
+  .fila__sello:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+  @container (min-width: 680px) {
+    .fila__rejilla { grid-template-columns: var(--row-cols-md); column-gap: var(--space-4); }
+    .fila__principal { flex-direction: column-reverse; gap: var(--space-1); }
+    .fila__principal :global(.fila__datos) { display: none; }
+    .fila__titulo { font-size: var(--text-base); }
+    .fila__celda:not(.fila__celda--radar) { display: block; }
+    .fila :global(.fila__compartir) { justify-self: end; }
+  }
+  @container (min-width: 1024px) {
+    .fila__rejilla { grid-template-columns: var(--row-cols-lg); }
+    .fila__celda.fila__celda--radar,
+    .fila__celda--fecha > .fila__fecha { display: block; }
+    .fila__celda--fecha > .fila__ano { display: none; }
+  }
+
   /* Capas, de abajo arriba: enlace estirado (1), país y sello (1, después en el
-     DOM), texto del título (2), créditos y compartir (3). El área táctil de país
-     y sello (H3) solo toma lo que no es de otro control. */
+     DOM), texto del título (2), créditos, columnas y compartir (3). El área
+     táctil de país y sello (H3) solo toma lo que no es de otro control. */
   .fila :global(a:not(.fila__titulo-enlace)),
   .fila :global(button) {
     position: relative;

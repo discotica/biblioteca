@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   EDITOR_SECTIONS,
   PROPOSAL_EDITOR_SECTIONS,
+  automaticReason,
   changedFields,
   isPendingId,
   mergeById,
@@ -22,7 +23,7 @@ const complete = () => ({
   id: 'r1', slug: 'killing-mariposas', title: 'Killing Mariposas', release_date: '2026-09-18',
   release_type_id: 't', label_id: 'l', review: '', status: 'draft', credit_quality: 'proposed',
   catalog_version: 4, updated_at: '', artist_ids: ['a'], collaborator_ids: ['b'], genre_ids: ['g'],
-  country_ids: ['c'], radar: { experimental: 0, denso: 0, sintetico: 0, bailable: 0, rapido: 0 },
+  country_ids: ['c'], radar: { experimental: 3, denso: 2, sintetico: 4, bailable: 1, rapido: 5 },
   links: [{ provider: 'Bandcamp', url: 'https://x.bandcamp.com/album/y', is_primary: true }],
   cover_url: 'https://img.test/c.jpg'
 });
@@ -45,6 +46,22 @@ test('los pendientes conservan nombres y orden de E07 y se reparten por sección
   assert.deepEqual(bySection.clasificacion, ['Género']);
   assert.deepEqual(bySection.medios, ['Portada', 'Link de compra']);
   assert.deepEqual(bySection.historial, []);
+});
+
+test('el radar es obligatorio para publicar: los cinco ejes, de 1 a 5', () => {
+  const radar = complete().radar;
+  for (const value of [{}, null, { ...radar, denso: 0 }, { experimental: 3 }]) {
+    assert.deepEqual(missingFields({ ...complete(), radar: value }), ['Radar']);
+    assert.equal(validateRelease({ ...complete(), radar: value }, true), 'Completa antes de publicar: Radar.');
+    // Un borrador se guarda sin él.
+    assert.equal(validateRelease({ ...complete(), radar: value }), '');
+  }
+  assert.deepEqual(missingBySection({ ...complete(), radar: {} }).clasificacion, ['Radar']);
+});
+
+test('sin observación, el historial guarda qué se hizo y qué cambió', () => {
+  assert.equal(automaticReason('publish'), 'Publicación');
+  assert.equal(automaticReason('update', ['Radar', 'Géneros']), 'Edición: radar, géneros');
 });
 
 test('dos enlaces principales o uno sin HTTPS cuentan como enlace pendiente', () => {

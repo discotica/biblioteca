@@ -20,7 +20,8 @@ export type ContributionField =
   | 'release_date'
   | 'genres'
   | 'countries'
-  | 'label';
+  | 'label'
+  | 'radar';
 
 const FIELD_STEP: Record<ContributionField, ContributionStep> = {
   source: 1,
@@ -30,7 +31,8 @@ const FIELD_STEP: Record<ContributionField, ContributionStep> = {
   release_date: 2,
   genres: 2,
   countries: 2,
-  label: 2
+  label: 2,
+  radar: 2
 };
 
 /** Orden de foco dentro de cada paso: el del formulario. */
@@ -42,7 +44,8 @@ export const FIELD_ORDER: ContributionField[] = [
   'release_date',
   'genres',
   'countries',
-  'label'
+  'label',
+  'radar'
 ];
 
 export function stepOfField(field: ContributionField): ContributionStep {

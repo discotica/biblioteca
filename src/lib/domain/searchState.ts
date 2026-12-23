@@ -113,7 +113,8 @@ export function hasActiveRadar(state: Pick<SearchState, 'radar'>): boolean {
 /** The effective order is never an old artist/title sort and never a stale query value. */
 export function normalizeSearchOrder(order: unknown, state: Pick<SearchState, 'text' | 'genres' | 'countries' | 'type' | 'year' | 'radar'>): SearchOrder {
   const candidate = typeof order === 'string' && ORDERS.has(order as SearchOrder) ? order as SearchOrder : null;
-  if (!hasSearchCriteria(state)) return 'fecha-desc';
+  // Sin criterios solo valen las fechas: coincidencia y Radar no tienen contra qué ordenar.
+  if (!hasSearchCriteria(state)) return candidate === 'fecha-asc' ? 'fecha-asc' : 'fecha-desc';
   if (!candidate) return hasActiveRadar(state) ? 'radar' : 'match';
   if (candidate === 'radar' && !hasActiveRadar(state)) return 'match';
   return candidate;

@@ -1,4 +1,5 @@
 import { supabase } from '$lib/supabase';
+import { hasRatedRadar } from '$lib/domain/contributionContract';
 import type {
   CatalogCreation,
   ContributionPayloadV3,
@@ -93,7 +94,7 @@ export function sourceProviderFor(value: string): SourceProvider | null {
 }
 
 export type ContributionFieldErrors = Partial<Record<
-  'source' | 'title' | 'primary_artists' | 'release_type' | 'release_date' | 'genres' | 'countries' | 'label',
+  'source' | 'title' | 'primary_artists' | 'release_type' | 'release_date' | 'genres' | 'countries' | 'label' | 'radar',
   string
 >>;
 
@@ -108,6 +109,7 @@ export function contributionFieldErrors(sourceUrl: string, payload: Contribution
   if (!payload.genres.some((value) => value.trim())) errors.genres = 'Añade al menos un género.';
   if (!payload.countries.some((value) => value.trim())) errors.countries = 'Añade al menos un país.';
   if (!payload.label?.trim()) errors.label = 'El sello es obligatorio. Si es autoeditado, elige «Independiente».';
+  if (!hasRatedRadar(payload.radar)) errors.radar = 'Marca los cinco ejes del radar.';
   return errors;
 }
 
