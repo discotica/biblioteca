@@ -1,0 +1,1 @@
+import"./Bzak7iHL.js";import{i}from"./DP2KQ799.js";import{o as e}from"./BTum6l-c.js";import{p,b as s}from"./OOEdcz4w.js";import{g as m}from"./BIPXjwUI.js";import{l as n}from"./C_0p2CGt.js";function S(c,o){p(o,!1),e(()=>{const{pathname:t,search:a,hash:r}=window.location;m(n(t,a,r)??"/estudio",{replaceState:!0})}),i(),s()}export{S as L};
