@@ -20,6 +20,8 @@ RewriteRule ^editorial/?$ /estudio/propuestas [R=301,L]
 # WhatsApp y compañía. Si el script falla, devuelve index.html tal cual.
 RewriteRule ^vista-previa\.config\.php$ - [F,L]
 RewriteRule ^(lanzamiento|coleccion)/[^/]+/?$ /vista-previa.php [L]
+# El mosaico de una colección, que compone el mismo script.
+RewriteRule ^vista-previa/coleccion/[^/]+/[^/]+\.jpg$ /vista-previa.php [L]
 
 RewriteRule ^index\.html$ - [L]
 RewriteCond %{REQUEST_FILENAME} !-f

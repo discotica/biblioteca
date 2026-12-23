@@ -17,6 +17,13 @@
  * index.html con las etiquetas genéricas. Las colecciones privadas no se leen
  * (RLS con la clave publicable), así que no filtran nada.
  *
+ * La imagen de una colección es el mosaico de su tile en el perfil: sus 4
+ * primeras portadas en 2 × 2 (CollectionMosaic.svelte). Lo compone este mismo
+ * script en /vista-previa/coleccion/{usuario}/{slug}-{versión}.jpg. La versión
+ * sale de las portadas: si cambian, cambia la dirección y las aplicaciones que
+ * guardan la imagen la vuelven a pedir. Solo dibuja portadas del catálogo de una
+ * colección pública, nunca una dirección que llegue en la petición.
+ *
  * La configuración (URL y clave publicable de Supabase, las mismas del bundle)
  * la escribe scripts/vista-previa-config.mjs al compilar.
  */
@@ -25,7 +32,25 @@ const CACHE_TTL = 600;
 /** Una ficha que no existe se vuelve a buscar antes: puede publicarse en un rato. */
 const CACHE_TTL_MISS = 60;
 const HTTP_TIMEOUT = 1.5;
+/** Portadas del mosaico: PORTADAS_MOSAICO en src/lib/stores/cratesStore.ts. */
+const MOSAIC_COVERS = 4;
+const MOSAIC_SIZE = 800;
+/** --mosaic-gap (2 px en un tile de ~270) a esta escala. */
+const MOSAIC_GAP = 6;
+const COVER_TIMEOUT = 4;
+const COVER_MAX_BYTES = 8 * 1024 * 1024;
+/** Lado máximo de una portada que se decodifica: cuida la memoria del servidor. */
+const COVER_MAX_SIDE = 3000;
 const SITE_NAME = 'Biblioteca Discótica';
+
+$config = @include __DIR__ . '/vista-previa.config.php';
+$origin = is_array($config) && !empty($config['origin']) ? rtrim($config['origin'], '/') : 'https://biblioteca.discotica.com';
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+
+if (preg_match('#^/vista-previa/coleccion/([^/]+)/([^/]+)-[0-9a-f]{10}\.jpg$#', $path, $m)) {
+  vp_serve_mosaic(rawurldecode($m[2]), rawurldecode($m[1]), $config);
+  exit;
+}
 
 $shellPath = __DIR__ . '/index.html';
 $shell = @file_get_contents($shellPath);
@@ -35,10 +60,6 @@ if ($shell === false) {
   http_response_code(500);
   exit;
 }
-
-$config = @include __DIR__ . '/vista-previa.config.php';
-$origin = is_array($config) && !empty($config['origin']) ? rtrim($config['origin'], '/') : 'https://biblioteca.discotica.com';
-$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
 $meta = null;
 if (is_array($config) && !empty($config['supabase_url']) && !empty($config['supabase_key'])) {
@@ -111,21 +132,28 @@ function vp_collection(string $slug, string $username, array $config, string $or
   $crate = $crates[0];
 
   $count = null;
-  $items = vp_get($config, 'crate_items?select=release_id&crate_id=eq.' . rawurlencode($crate['id']) . '&order=position.asc&limit=4', $count);
+  $items = vp_get($config, 'crate_items?select=release_id&crate_id=eq.' . rawurlencode($crate['id']) . '&order=position.asc&limit=' . MOSAIC_COVERS, $count);
   if ($items === null) {
     // Sin orden manual en el entorno (D1): por fecha de alta, como la ficha.
-    $items = vp_get($config, 'crate_items?select=release_id&crate_id=eq.' . rawurlencode($crate['id']) . '&order=added_at.asc&limit=4', $count);
+    $items = vp_get($config, 'crate_items?select=release_id&crate_id=eq.' . rawurlencode($crate['id']) . '&order=added_at.asc&limit=' . MOSAIC_COVERS, $count);
   }
-  $image = null;
-  $ids = array_values(array_filter(array_map(fn($i) => $i['release_id'] ?? null, $items ?: [])));
-  if ($ids) {
-    $covers = vp_get($config, 'catalog_releases?select=id,cover&id=in.(' . implode(',', array_map('rawurlencode', $ids)) . ')') ?: [];
+  // Como el tile del perfil: un ítem sin portada conserva su casilla.
+  $covers = [];
+  $ids = array_map(fn($i) => $i['release_id'] ?? null, $items ?: []);
+  if (array_filter($ids)) {
+    $rows = vp_get($config, 'catalog_releases?select=id,cover&id=in.(' . implode(',', array_map('rawurlencode', array_filter($ids))) . ')');
+    if ($rows === null) return false;
     $byId = [];
-    foreach ($covers as $c) $byId[$c['id']] = $c['cover'] ?? '';
-    foreach ($ids as $id) {
-      $image = vp_image($byId[$id] ?? '');
-      if ($image) break;
-    }
+    foreach ($rows as $row) $byId[$row['id']] = vp_image($row['cover'] ?? '');
+    foreach ($ids as $id) $covers[] = $id ? ($byId[$id] ?? null) : null;
+  }
+  $first = array_values(array_filter($covers))[0] ?? null;
+  $image = $first;
+  // Sin GD en el servidor, la primera portada: mejor que la imagen genérica.
+  $mosaic = $first && vp_can_draw();
+  if ($mosaic) {
+    $image = $origin . '/vista-previa/coleccion/' . rawurlencode($username) . '/' . rawurlencode((string)$crate['slug'])
+      . '-' . vp_mosaic_version($covers) . '.jpg';
   }
 
   $owner = trim((string)($crate['profiles']['display_name'] ?? ''));
@@ -137,9 +165,11 @@ function vp_collection(string $slug, string $username, array $config, string $or
   }
 
   return [
-    'title' => trim((string)$crate['name']) . " — colección de $owner",
+    'title' => vp_loose_bar(trim((string)$crate['name'])) . " — colección de $owner",
     'description' => vp_clip($description, 200),
     'image' => $image,
+    'image_size' => $mosaic ? MOSAIC_SIZE : null,
+    'covers' => $covers,
     'url' => $origin . '/coleccion/' . rawurlencode((string)$crate['slug']) . '?usuario=' . rawurlencode($username),
     'type' => 'website',
   ];
@@ -162,8 +192,13 @@ function vp_inject(string $shell, array $m, string $origin): string {
     '<meta property="og:url" content="' . $e($m['url']) . '" />',
   ];
   if (!empty($m['image'])) {
-    // Portada cuadrada: tarjeta compacta.
+    // Imagen cuadrada (portada o mosaico): tarjeta compacta.
     $tags[] = '<meta property="og:image" content="' . $e($m['image']) . '" />';
+    if (!empty($m['image_size'])) {
+      $tags[] = '<meta property="og:image:type" content="image/jpeg" />';
+      $tags[] = '<meta property="og:image:width" content="' . (int)$m['image_size'] . '" />';
+      $tags[] = '<meta property="og:image:height" content="' . (int)$m['image_size'] . '" />';
+    }
     $tags[] = '<meta property="og:image:alt" content="' . $e($m['title']) . '" />';
     $tags[] = '<meta name="twitter:card" content="summary" />';
   } else {
@@ -211,16 +246,171 @@ function vp_join_names(array $names): string {
   return implode(', ', $names) . ' y ' . $last;
 }
 
+/**
+ * La barra de un nombre (| o │, con o sin espacios) sale como « | » con espacios
+ * de medio cuadratín: con uno normal se ve pegada a las palabras y aquí no hay
+ * CSS que la separe (en el sitio, src/lib/ui/TextoConBarra.svelte).
+ */
+function vp_loose_bar(string $text): string {
+  return preg_replace('/\s*[|│]\s*/u', "\u{2002}|\u{2002}", $text) ?? $text;
+}
+
 function vp_clip(string $text, int $max): string {
   $text = preg_replace('/\s+/u', ' ', $text);
   if (mb_strlen($text) <= $max) return $text;
   return rtrim(mb_substr($text, 0, $max - 1)) . '…';
 }
 
+// ─── Mosaico ────────────────────────────────────────────────────────────────
+
+function vp_can_draw(): bool {
+  return function_exists('imagecreatefromstring') && function_exists('imagejpeg') && function_exists('curl_multi_init');
+}
+
+function vp_mosaic_version(array $covers): string {
+  return substr(sha1(json_encode([MOSAIC_SIZE, MOSAIC_GAP, $covers])), 0, 10);
+}
+
+/** El JPG del mosaico, 404 si la colección no existe o es privada, o la imagen genérica. */
+function vp_serve_mosaic(string $slug, string $username, $config): void {
+  $meta = null;
+  if (is_array($config) && !empty($config['supabase_url']) && !empty($config['supabase_key'])) {
+    try {
+      // La misma entrada de caché que la página de la colección.
+      $path = '/coleccion/' . rawurlencode($slug);
+      $query = ['usuario' => $username];
+      $meta = vp_cached($path, $query, fn() => vp_resolve($path, $query, $config, rtrim((string)($config['origin'] ?? ''), '/')));
+    } catch (Throwable $e) {
+      $meta = null;
+    }
+  }
+  if (!$meta) {
+    http_response_code(404);
+    header('Cache-Control: no-store');
+    return;
+  }
+
+  $jpeg = null;
+  $complete = false;
+  if (vp_can_draw() && array_filter($meta['covers'] ?? [])) {
+    $key = sha1("mosaico/$username/$slug");
+    $file = vp_cache_dir() . "/$key-" . vp_mosaic_version($meta['covers']) . '.jpg';
+    $jpeg = is_file($file) ? (@file_get_contents($file) ?: null) : null;
+    $complete = $jpeg !== null;
+    if ($jpeg === null) {
+      try {
+        [$jpeg, $complete] = vp_draw_mosaic($meta['covers']);
+      } catch (Throwable $e) {
+        $jpeg = null;
+      }
+      if ($jpeg !== null && $complete) {
+        // Una imagen por colección: la versión anterior ya no se usa.
+        foreach (glob(vp_cache_dir() . "/$key-*.jpg") ?: [] as $old) @unlink($old);
+        @file_put_contents($file, $jpeg, LOCK_EX);
+      }
+    }
+  }
+  if ($jpeg === null) {
+    header('Cache-Control: no-store');
+    header('Location: /img/vista-previa.png', true, 302);
+    return;
+  }
+  header('Content-Type: image/jpeg');
+  header('Content-Length: ' . strlen($jpeg));
+  // Con una portada que no respondió, se intenta de nuevo en la próxima visita.
+  header('Cache-Control: ' . ($complete ? 'public, max-age=86400' : 'no-store'));
+  echo $jpeg;
+}
+
+/** [JPG o null si no hay ninguna portada, si están todas las que debían]. */
+function vp_draw_mosaic(array $covers): array {
+  $bodies = vp_fetch_covers($covers);
+  $canvas = imagecreatetruecolor(MOSAIC_SIZE, MOSAIC_SIZE);
+  imagefill($canvas, 0, 0, imagecolorallocate($canvas, 0x16, 0x16, 0x16)); // --color-panel
+  $empty = imagecolorallocate($canvas, 0x1d, 0x1d, 0x1c); // --color-superficie-1 sobre el panel
+  $cell = intdiv(MOSAIC_SIZE - MOSAIC_GAP, 2);
+  $logo = @imagecreatefrompng(__DIR__ . '/img/vista-previa-sin-portada.png');
+  $drawn = 0;
+  $complete = true;
+
+  for ($i = 0; $i < MOSAIC_COVERS; $i++) {
+    $x = ($i % 2) * ($cell + MOSAIC_GAP);
+    $y = intdiv($i, 2) * ($cell + MOSAIC_GAP);
+    if ($i >= count($covers)) {
+      imagefilledrectangle($canvas, $x, $y, $x + $cell - 1, $y + $cell - 1, $empty);
+      continue;
+    }
+    $cover = null;
+    $size = isset($bodies[$i]) ? @getimagesizefromstring($bodies[$i]) : false;
+    if ($size && $size[0] > 0 && $size[1] > 0 && max($size[0], $size[1]) <= COVER_MAX_SIDE) {
+      $cover = @imagecreatefromstring($bodies[$i]) ?: null;
+    }
+    unset($bodies[$i]);
+    if ($cover) $drawn++;
+    elseif ($covers[$i]) $complete = false;
+    // Sin portada, el logo atenuado (Cover.svelte).
+    $source = $cover ?: $logo;
+    if (!$source) continue;
+    // object-fit: cover: el cuadrado central.
+    $w = imagesx($source);
+    $h = imagesy($source);
+    $side = min($w, $h);
+    imagecopyresampled($canvas, $source, $x, $y, intdiv($w - $side, 2), intdiv($h - $side, 2), $cell, $cell, $side, $side);
+    unset($cover, $source);
+  }
+  if (!$drawn) return [null, false];
+
+  ob_start();
+  imagejpeg($canvas, null, 84);
+  return [ob_get_clean() ?: null, $complete];
+}
+
+/** Las portadas a la vez, por casilla. Falta la que no respondió. */
+function vp_fetch_covers(array $covers): array {
+  $multi = curl_multi_init();
+  $handles = [];
+  foreach ($covers as $i => $url) {
+    if (!$url) continue;
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+      CURLOPT_RETURNTRANSFER => true,
+      CURLOPT_FOLLOWLOCATION => true,
+      CURLOPT_MAXREDIRS => 3,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+      CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+      CURLOPT_CONNECTTIMEOUT => 2,
+      CURLOPT_TIMEOUT => COVER_TIMEOUT,
+      CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; vista-previa)',
+      CURLOPT_NOPROGRESS => false,
+      CURLOPT_PROGRESSFUNCTION => fn($ch, $total, $now) => max($total, $now) > COVER_MAX_BYTES ? 1 : 0,
+    ]);
+    curl_multi_add_handle($multi, $ch);
+    $handles[$i] = $ch;
+  }
+  do {
+    $status = curl_multi_exec($multi, $running);
+    if ($running) curl_multi_select($multi, 0.5);
+  } while ($running && $status === CURLM_OK);
+
+  $bodies = [];
+  foreach ($handles as $i => $ch) {
+    $body = curl_multi_getcontent($ch);
+    if (curl_errno($ch) === 0 && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200 && $body) $bodies[$i] = $body;
+    curl_multi_remove_handle($multi, $ch);
+  }
+  curl_multi_close($multi);
+  return $bodies;
+}
+
 // ─── Caché ──────────────────────────────────────────────────────────────────
 
+/** v2: las fichas de colección guardan sus portadas (2026-12-23). */
+function vp_cache_dir(): string {
+  return sys_get_temp_dir() . '/discotica-vista-previa-v2';
+}
+
 function vp_cached(string $path, array $query, callable $build): ?array {
-  $dir = sys_get_temp_dir() . '/discotica-vista-previa';
+  $dir = vp_cache_dir();
   $key = sha1($path . '?' . ($query['usuario'] ?? ''));
   $file = "$dir/$key.json";
   $stale = null;
@@ -264,8 +454,12 @@ function vp_request(array $config, string $method, string $resource, ?array $bod
 
   $responseHeaders = [];
   if (function_exists('curl_init')) {
-    $ch = curl_init($url);
+    // Una sola conexión para todas las consultas de la ficha.
+    static $ch = null;
+    $ch ??= curl_init();
+    curl_reset($ch);
     curl_setopt_array($ch, [
+      CURLOPT_URL => $url,
       CURLOPT_CUSTOMREQUEST => $method,
       CURLOPT_HTTPHEADER => $headers,
       CURLOPT_RETURNTRANSFER => true,
@@ -279,7 +473,6 @@ function vp_request(array $config, string $method, string $resource, ?array $bod
     if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
     $raw = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
   } else {
     $context = stream_context_create(['http' => [
       'method' => $method,

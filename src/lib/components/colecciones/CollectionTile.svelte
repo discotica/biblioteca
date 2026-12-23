@@ -3,7 +3,7 @@
   // nombre. Toda la pieza abre la colección; el resto de acciones va en el "…"
   // (decisiones.md, ronda 3: "todas menos abrir"), que solo aparece si se pasan
   // `actions`.
-  import { Menu, type MenuItem } from '$lib/ui';
+  import { Menu, TextoConBarra, type MenuItem } from '$lib/ui';
   import type { Crate } from '$lib/stores/cratesStore';
   import CollectionMosaic from './CollectionMosaic.svelte';
 
@@ -31,7 +31,7 @@
   <CollectionMosaic {covers} />
   <div class="collection-tile__body">
     <div class="collection-tile__text">
-      <h3 class="collection-tile__name"><a class="collection-tile__link" {href}>{crate.name}</a></h3>
+      <h3 class="collection-tile__name"><a class="collection-tile__link" {href}><TextoConBarra texto={crate.name} /></a></h3>
       <p class="collection-tile__meta">{meta}</p>
     </div>
     {#if actions?.length}

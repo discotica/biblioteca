@@ -217,6 +217,26 @@ test('U14 colección: dueño frente a visitante, sin notas y cargada por ID', as
     .toHaveAttribute('href', '/perfil/comunidad');
 });
 
+test('colección: la barra del nombre va separada, venga con espacios o pegada', async ({ page }) => {
+  const state = await setup(page, { as: null });
+  for (const name of ['Recién Prensados | Octubre 2026', 'Recién Prensados│Octubre 2026']) {
+    state.crate.name = name;
+    for (const url of [COLLECTION_URL, '/perfil/comunidad']) {
+      await page.goto(url);
+      const title = url === COLLECTION_URL
+        ? page.getByRole('heading', { level: 1 })
+        : page.locator('.collection-tile__name');
+      await expect(title).toHaveText('Recién Prensados | Octubre 2026');
+      const bar = title.locator('.ui-barra');
+      const [margin, size] = await bar.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [parseFloat(style.marginLeft), parseFloat(style.fontSize)];
+      });
+      expect(margin).toBeCloseTo(size * 0.16, 1);
+    }
+  }
+});
+
 test('U14 colección: reordenar con teclado envía la colección completa (D1)', async ({ page }) => {
   const state = await setup(page);
   await openCollection(page);

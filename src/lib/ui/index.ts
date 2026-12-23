@@ -23,6 +23,7 @@ export { default as LoadingIndicator } from './LoadingIndicator.svelte';
 export { default as EmptyState } from './EmptyState.svelte';
 export { default as ErrorState } from './ErrorState.svelte';
 export { default as Breadcrumbs } from './Breadcrumbs.svelte';
+export { default as TextoConBarra } from './TextoConBarra.svelte';
 export { default as Combobox } from './Combobox.svelte';
 export { default as Menu, type MenuItem, type MenuGroup } from './Menu.svelte';
 export { default as Dialog } from './Dialog.svelte';
