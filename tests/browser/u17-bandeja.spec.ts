@@ -34,7 +34,8 @@ const capturas = process.env.U17_CAPTURAS === '1';
 
 const payload = (title: string, over: Record<string, unknown> = {}) => ({
   version: 2, title, primary_artists: ['Artista principal'], collaborators: ['Artista invitada'], release_type: 'album',
-  release_date: '2026-09-18', genres: ['Ambient'], countries: ['Colombia'], label: 'Sello ejemplo', team_note: '', ...over
+  release_date: '2026-09-18', genres: ['Ambient'], countries: ['Colombia'], label: 'Sello ejemplo', team_note: '',
+  radar: { experimental: 3, denso: 2, sintetico: 4, bailable: 1, rapido: 5 }, ...over
 });
 
 function contribution(id: string, title: string, over: Record<string, unknown> = {}) {
@@ -84,9 +85,10 @@ function json(route: Route, body: unknown, status = 200) {
 type Write = { rpc: string; body: Record<string, any> };
 
 /** Supabase con estado: las decisiones sacan la propuesta de la cola, como E09. */
-async function mockStudio(page: Page, role: Role) {
+async function mockStudio(page: Page, role: Role, { sinRadar = false } = {}) {
   const writes: Write[] = [];
   let contributions = defaultContributions();
+  if (sinRadar) contributions = contributions.map((item) => ({ ...item, payload: { ...(item.payload as object), radar: undefined } })) as typeof contributions;
   let reports = defaultReports();
   const releases: Record<string, ReturnType<typeof editorRelease>> = {
     [linkedRelease]: { ...editorRelease(linkedRelease, 'Lanzamiento 4'), slug: 'lanzamiento-4', country_ids: [countryId] }
@@ -234,7 +236,8 @@ test.describe('U17 propuestas', () => {
 
     const proposal = detail(page, 'Propuesta comunitaria');
     // Título y artistas van en la cabecera; el resto, en tres columnas.
-    await expect(proposal.locator('dt')).toHaveText([/^Tipo/, 'Fecha', 'Sello', 'Colaboradores', 'Géneros', 'País']);
+    await expect(proposal.locator('dt')).toHaveText([/^Tipo/, 'Fecha', 'Sello', 'Colaboradores', 'Géneros', 'País', 'Radar']);
+    await expect(proposal.locator('.summary__field').filter({ hasText: 'Radar' }).locator('dd')).toHaveText('Experimental 3 · Denso 2 · Sintético 4 · Bailable 1 · Rápido 5');
     await expect.poll(() => editedNames(page)).toEqual(['Título', 'Tipo']);
     await expect(proposal.locator('.summary__field').filter({ hasText: 'Tipo' }).locator('dd')).toHaveText('EP');
     // Lo detectado no se muestra; solo se marca.
@@ -261,6 +264,18 @@ test.describe('U17 propuestas', () => {
     await expect(detail(page, 'Segunda propuesta')).toBeVisible();
     await page.goto('/estudio/propuestas?propuesta=ya-no-existe');
     await expect(detail(page, 'Aporte de colaboración')).toBeVisible();
+  });
+
+  test('sin radar completo se puede aceptar como borrador, pero no publicar', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const writes = await mockStudio(page, 'admin', { sinRadar: true });
+    await page.goto(`/estudio/propuestas?propuesta=${ids.community}`);
+    const proposal = detail(page, 'Propuesta comunitaria');
+    await expect(proposal.locator('.summary__field').filter({ hasText: 'Radar' }).locator('dd')).toHaveText('Sin marcar');
+    await proposal.getByRole('button', { name: 'Aceptar y publicar' }).click();
+    await expect(page.getByRole('dialog', { name: 'Aceptar y publicar' })).toHaveCount(0);
+    await expect(proposal.getByRole('alert')).toContainText('Radar');
+    expect(writes).toEqual([]);
   });
 
   test('un admin acepta una propuesta en el editor y corrige el lanzamiento sin salir del Estudio ni escribir URLs', async ({ page }) => {
@@ -299,7 +314,7 @@ test.describe('U17 propuestas', () => {
     await expect(page).toHaveURL(new RegExp(`/estudio/catalogo\\?lanzamiento=${createdRelease}$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Propuesta comunitaria' })).toBeVisible();
     await page.getByLabel('Título').fill('Propuesta comunitaria (edición corregida)');
-    await page.getByPlaceholder('¿Qué cambió?').fill('Corrección tras aprobar la propuesta');
+    // Sin observación: el historial guarda qué campos cambiaron.
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.locator('.editor__feedback')).toHaveText('Cambios guardados.');
     await capture(page, '5-corregido-1440');
@@ -309,7 +324,7 @@ test.describe('U17 propuestas', () => {
     expect(writes[0].body).toEqual({ p_contribution_id: ids.community, p_publish: true, p_expected_updated_at: '2026-09-20T14:00:00Z', p_note: null });
     expect(writes[1].body).toMatchObject({
       p_release_id: createdRelease, p_expected_version: 1, p_operation: 'update',
-      p_reason: 'Corrección tras aprobar la propuesta', p_payload: { title: 'Propuesta comunitaria (edición corregida)' }
+      p_reason: 'Edición: título', p_payload: { title: 'Propuesta comunitaria (edición corregida)' }
     });
     expect(visited.length).toBeGreaterThan(0);
     expect(visited.every((path) => path.startsWith('/estudio'))).toBe(true);
@@ -458,9 +473,9 @@ test.describe('U17 reportes', () => {
     // U24: «n abiertos» junto al título, sin descripción.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Reportes\s*2 abiertos$/);
     const list = page.getByRole('region', { name: 'Reportes' });
-    await expect(list.getByRole('heading', { level: 2 })).toHaveText(['Abiertos', 'Cerrados']);
+    await expect(list.getByRole('heading', { level: 2 })).toHaveText(['Abiertos']);
     // U24: el estado es un punto; la palabra va al final del nombre del enlace.
-    await expect(list.locator('.ui-status')).toHaveText(['Nuevo', 'Clasificado', 'Cerrado']);
+    await expect(list.locator('.ui-status')).toHaveText(['Nuevo', 'Clasificado']);
     await expect(row(page, 'El país está mal: es de Ecuador.')).toHaveAccessibleName(/Ecuador\..*Catálogo.*Nuevo$/);
     // Ningún estado crudo en inglés.
     for (const raw of ['new', 'triaged', 'in_progress', 'resolved', 'closed']) {
@@ -489,30 +504,64 @@ test.describe('U17 reportes', () => {
     const fix = release.getByRole('link', { name: 'Corregir lanzamiento' });
     await expect(fix).toHaveAttribute('href', `/estudio/catalogo?lanzamiento=${linkedRelease}&desde=reporte:r1`);
     await expect(fix).toHaveClass(/ui-btn--primary/);
-    await expect(report.getByRole('button', { name: 'Guardar' })).toHaveClass(/ui-btn--secondary/);
+    await expect(report.getByRole('button', { name: 'Marcar como resuelto' })).toHaveClass(/ui-btn--secondary/);
+    // «Guardar cambios» solo aparece con algo que guardar.
+    await expect(report.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0);
     // El aviso de adjuntos y correo pasó al tooltip de la nota interna.
     await expect(page.getByText(/no envían correo/)).toHaveCount(0);
     await expect(report.getByLabel('Nota interna')).toHaveAttribute('title', /no se envía a quien reportó ni sale por correo/);
     await expect(report.getByLabel('Nota interna')).toHaveAttribute('placeholder', 'Solo la ve el equipo');
 
-    await expect(report.getByLabel('Estado').locator('option')).toHaveText(['Nuevo', 'Clasificado', 'En curso', 'Resuelto', 'Cerrado']);
+    await expect(report.getByLabel('Estado').locator('option')).toHaveText(['Nuevo', 'Clasificado', 'En curso']);
     await expect(report.getByLabel('Asignado').locator('option')).toHaveText(['Sin asignar', 'A mí']);
     await expect(report.getByLabel('Asignado')).toHaveValue(userIds.admin);
     await report.getByText('Contexto técnico').click();
     await expect(report.getByText('390 × 844')).toBeVisible();
     await capture(page, '10-reportes-1440');
 
-    await report.getByLabel('Estado').selectOption('resolved');
     await report.getByLabel('Nota interna').fill('País corregido en el editor.');
-    await report.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Reporte actualizado: Resuelto.' })).toBeVisible();
-    // Pasa a cerrados y sigue abierto en el detalle.
-    await expect(page.getByRole('region', { name: 'Reportes' }).locator('section').nth(1).getByRole('link', { name: /^El país está mal/ })).toBeVisible();
-    await expect(detail(page, 'El país está mal: es de Ecuador.').getByLabel('Estado')).toHaveValue('resolved');
+    await expect(report.getByRole('button', { name: 'Guardar cambios' })).toBeVisible();
+    await report.getByRole('button', { name: 'Marcar como resuelto' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Reporte resuelto.' })).toBeVisible();
+    // Sale de la lista y se abre el siguiente.
+    await expect(row(page, 'El país está mal')).toHaveCount(0);
+    await expect(detail(page, 'El reproductor no carga.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Reportes\s*1 abierto$/);
     expect(writes).toEqual([{
       rpc: 'admin_update_problem_report',
       body: { p_report_id: 'r1', p_status: 'resolved', p_assigned_to: userIds.admin, p_note: 'País corregido en el editor.' }
     }]);
+
+    // Los resueltos, aparte; recargar no los devuelve a la lista y se pueden reabrir.
+    await page.reload();
+    await expect(row(page, 'El reproductor no carga')).toBeVisible();
+    await expect(row(page, 'El país está mal')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Ver resueltos (2)' }).click();
+    await expect(list.locator('.ui-status')).toHaveText(['Resuelto', 'Cerrado']);
+    await row(page, 'El país está mal').click();
+    await detail(page, 'El país está mal: es de Ecuador.').getByRole('button', { name: 'Reabrir' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Reporte reabierto.' })).toBeVisible();
+    await expect(page).not.toHaveURL(/ver=resueltos/);
+    await expect(row(page, 'El país está mal')).toBeVisible();
+    expect(writes.at(-1)!.body).toMatchObject({ p_report_id: 'r1', p_status: 'triaged' });
+  });
+
+  test('Descartar cierra sin corregir, y un enlace a un reporte resuelto lo abre en su lista', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const writes = await mockStudio(page, 'admin');
+    await page.goto('/estudio/reportes?reporte=r2');
+    await detail(page, 'El reproductor no carga.').getByRole('button', { name: 'Descartar' }).click();
+    const notice = page.getByRole('status').filter({ hasText: 'Reporte descartado.' });
+    await expect(notice).toBeVisible();
+    expect(writes.map((write) => write.body.p_status)).toEqual(['closed']);
+    await notice.getByRole('button', { name: 'Reabrir' }).click();
+    await expect(detail(page, 'El reproductor no carga.')).toBeVisible();
+    expect(writes.map((write) => write.body.p_status)).toEqual(['closed', 'triaged']);
+
+    await page.goto('/estudio/reportes?reporte=r3');
+    await expect(page).toHaveURL(/ver=resueltos/);
+    await expect(detail(page, 'Gracias por el catálogo.')).toBeVisible();
+    await expect(detail(page).getByRole('button', { name: 'Marcar como resuelto' })).toHaveCount(0);
   });
 
   test('Asignado: «Sin asignar» guarda sin responsable', async ({ page }) => {
@@ -520,17 +569,17 @@ test.describe('U17 reportes', () => {
     const writes = await mockStudio(page, 'admin');
     await page.goto('/estudio/reportes?reporte=r2');
     const report = detail(page, 'El reproductor no carga.');
-    // Sin lanzamiento: no hay bloque y Guardar es la acción primaria.
+    // Sin lanzamiento: no hay bloque y resolver es la acción primaria.
     await expect(report.getByRole('region', { name: 'Lanzamiento reportado' })).toHaveCount(0);
-    await expect(report.getByRole('button', { name: 'Guardar' })).toHaveClass(/ui-btn--primary/);
+    await expect(report.getByRole('button', { name: 'Marcar como resuelto' })).toHaveClass(/ui-btn--primary/);
     await expect(report.getByRole('list', { name: 'Datos del reporte' })).toContainText('Captura adjunta');
     await report.getByLabel('Asignado').selectOption('');
-    await report.getByRole('button', { name: 'Guardar' }).click();
+    await report.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Reporte actualizado: Clasificado.' })).toBeVisible();
     expect(writes).toEqual([{ rpc: 'admin_update_problem_report', body: { p_report_id: 'r2', p_status: 'triaged', p_assigned_to: null, p_note: '' } }]);
   });
 
-  test('Corregir lanzamiento: al guardar vuelve al reporte con «Resuelto» elegido, sin guardarlo', async ({ page }) => {
+  test('Corregir lanzamiento: guardar resuelve el reporte; volver sin guardar, no', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const writes = await mockStudio(page, 'admin');
     await page.goto('/estudio/reportes?reporte=r1');
@@ -538,22 +587,21 @@ test.describe('U17 reportes', () => {
     await expect(page).toHaveURL(new RegExp(`/estudio/catalogo\\?lanzamiento=${linkedRelease}&desde=reporte:r1$`));
     await expect(page.getByRole('heading', { level: 1, name: 'Lanzamiento 4' })).toBeVisible();
 
-    // Volver sin guardar: al reporte, sin elegir nada.
+    // Volver sin guardar: al reporte, que sigue igual.
     await page.getByRole('button', { name: 'Volver al reporte' }).click();
     await expect(page).toHaveURL(/\/estudio\/reportes\?reporte=r1$/);
     await expect(detail(page, 'El país está mal: es de Ecuador.').getByLabel('Estado')).toHaveValue('new');
 
     await detail(page).getByRole('link', { name: 'Corregir lanzamiento' }).click();
-    await page.getByLabel(/^Observación/).fill('País corregido: Ecuador.');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page).toHaveURL(/\/estudio\/reportes\?reporte=r1$/);
-    await expect(page.getByRole('status').filter({ hasText: 'Lanzamiento guardado. Falta guardar el reporte.' })).toBeVisible();
-    await expect(detail(page, 'El país está mal: es de Ecuador.').getByLabel('Estado')).toHaveValue('resolved');
-    // Solo se guardó el lanzamiento; el reporte espera a «Guardar».
-    expect(writes.map((write) => write.rpc)).toEqual(['admin_update_catalog_release']);
-    // Recargar no lo vuelve a elegir.
+    await expect(page.getByRole('status').filter({ hasText: 'Lanzamiento corregido y reporte resuelto.' })).toBeVisible();
+    await expect(row(page, 'El país está mal')).toHaveCount(0);
+    expect(writes.map((write) => write.rpc)).toEqual(['admin_update_catalog_release', 'admin_update_problem_report']);
+    expect(writes[1].body).toMatchObject({ p_report_id: 'r1', p_status: 'resolved' });
     await page.reload();
-    await expect(detail(page, 'El país está mal: es de Ecuador.').getByLabel('Estado')).toHaveValue('new');
+    await expect(row(page, 'El reproductor no carga')).toBeVisible();
+    await expect(row(page, 'El país está mal')).toHaveCount(0);
+    expect(writes).toHaveLength(2);
   });
 
   test('a 390: lista y detalle con retorno, sin desborde', async ({ page }) => {

@@ -56,7 +56,7 @@
 
   .datos > * { min-width: 0; }
   .datos__ano { flex: none; letter-spacing: .03em; }
-  .datos__pais { flex: 0 1 auto; max-width: 40%; }
+  .datos__pais { flex: none; max-width: 40%; }
   .datos__sello { flex: 0 1 auto; font-style: italic; }
   .datos__pais,
   .datos__sello {

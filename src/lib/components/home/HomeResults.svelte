@@ -5,6 +5,7 @@
   import { createEventDispatcher } from 'svelte';
   import LanzamientoCard from '$lib/components/LanzamientoCard.svelte';
   import LanzamientoFila from '$lib/components/LanzamientoFila.svelte';
+  import LanzamientosCabecera from '$lib/components/LanzamientosCabecera.svelte';
   import SearchResultsBar from '$lib/components/SearchResultsBar.svelte';
   import Pagination from '$lib/ui/Pagination.svelte';
   import Skeleton from '$lib/ui/Skeleton.svelte';
@@ -91,6 +92,7 @@
       bind:this={gridEl}
       tabindex="-1"
     >
+      {#if view === 'list'}<LanzamientosCabecera />{/if}
       {#each pageMatches as coincidencia, index (coincidencia.release.id || coincidencia.release.slug)}
         {#if coincidencia.group === 'approximate' && ((index === 0 && separatorAtStart) || (index > 0 && pageMatches[index - 1].group === 'exact'))}
           <p class="resultados__grupo" aria-label="Resultados aproximados">Resultados aproximados</p>

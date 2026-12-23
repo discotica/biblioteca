@@ -82,6 +82,7 @@ test('formulario: normaliza listas, año de cuatro cifras y conserva el orden so
   assert.equal(fromEmpty.type, null);
   assert.equal(fromEmpty.page, 1);
   assert.equal(withFilterForm(createSearchState(), { año: '99' }).year, null);
+  assert.equal(withFilterForm(createSearchState({ order: 'fecha-asc' }), { genero: ['House'] }).order, 'fecha-asc');
   const kept = withFilterForm(createSearchState({ genres: ['Techno'], order: 'fecha-asc' }), { genero: ['House'] });
   assert.equal(kept.order, 'fecha-asc');
 });
@@ -103,7 +104,8 @@ test('página y orden', () => {
   assert.equal(totalPagesFor(0), 1);
   assert.equal(totalPagesFor(RELEASES_PER_PAGE + 1), 2);
   const items = Array.from({ length: 30 }, (_, i) => i);
-  assert.deepEqual(pageSlice(items, 3), items.slice(24, 30));
+  assert.equal(RELEASES_PER_PAGE, 24);
+  assert.deepEqual(pageSlice(items, 2), items.slice(24, 30));
 });
 
 test('anuncio de resultados', () => {

@@ -14,11 +14,11 @@ function row(index: number) {
     title: `Release U10 ${index + 1}`,
     release_date: `20${String(10 + (index % 16))}-${String((index % 9) + 1).padStart(2, '0')}-15`,
     type: index % 2 ? 'EP' : 'Álbum',
-    label: index < 15 ? 'Sello U10' : 'Otro sello',
+    label: index < 27 ? 'Sello U10' : 'Otro sello',
     review: '',
     experimental: 2, denso: 3, sintetico: 1, bailable: 4, rapido: 2,
-    artists: [index < 15 ? 'Artista U10' : `Artista ${index + 1}`],
-    primary_artists: [index < 15
+    artists: [index < 27 ? 'Artista U10' : `Artista ${index + 1}`],
+    primary_artists: [index < 27
       ? { id: 'artist-u10', slug: 'artista-u10', name: 'Artista U10', position: 0 }
       : { id: `artist-${index}`, slug: `artista-${index}`, name: `Artista ${index + 1}`, position: 0 }],
     collaborators: [],
@@ -191,7 +191,7 @@ test.describe('móvil', () => {
     // Móvil: un solo botón que alterna y nombra la vista a la que lleva.
     await expect(toggle.getByRole('button')).toHaveCount(1);
     await toggle.getByRole('button', { name: 'Ver como lista' }).click();
-    await expect(page.locator('.resultados__grid.lanzamientos-lista .fila')).toHaveCount(12);
+    await expect(page.locator('.resultados__grid.lanzamientos-lista .fila')).toHaveCount(24);
     await expect(page.locator('.card--grid')).toHaveCount(0);
     await page.reload();
     await expect(page.locator('.resultados__grid .fila').first()).toBeVisible();
@@ -238,7 +238,7 @@ test.describe('desktop', () => {
     await expect(page.getByText('Ordenar por', { exact: true })).toBeVisible();
     // Contador junto a la paginación superior; el del pie es solo para móvil.
     const counter = page.locator('.results-bar .resultados__contador');
-    await expect(counter).toHaveText(/^1–12 de [\d.]+ lanzamientos$/);
+    await expect(counter).toHaveText(/^1–24 de [\d.]+ lanzamientos$/);
     const counterBox = (await counter.boundingBox())!;
     expect(counterBox.x).toBeGreaterThan(pager.x + pager.width);
     await expect(page.locator('.resultados__total-pie')).toBeHidden();
@@ -313,10 +313,10 @@ test.describe('desktop', () => {
     for (const path of ['/artista/artista-u10', '/sello/sello-u10']) {
       await page.goto(path);
       const nav = page.getByRole('navigation', { name: 'Paginación superior de resultados' });
-      await expect(page.locator('.results-bar')).toContainText('1–12 de 15 lanzamientos');
+      await expect(page.locator('.results-bar')).toContainText('1–24 de 27 lanzamientos');
       await expect(page.getByRole('navigation', { name: 'Paginación inferior de resultados' })).toBeVisible();
       await expect(nav).toHaveClass(/ui-pagination/);
-      await expect(page.locator('.card--grid')).toHaveCount(12);
+      await expect(page.locator('.card--grid')).toHaveCount(24);
       // "x de y" (compacta) en todos los anchos: no se expande al cambiar de página.
       await expect(nav).toContainText('1 de 2');
       await expect(nav.getByRole('button', { name: 'Página 1' })).toHaveCount(0);
@@ -327,12 +327,12 @@ test.describe('desktop', () => {
   });
 });
 
-test('U10: una colección de más de 12 lanzamientos usa la misma paginación', async ({ page }) => {
+test('U10: una colección de más de 24 lanzamientos usa la misma paginación', async ({ page }) => {
   // Mismo patrón de simulación que u3-colecciones.spec.ts (colección pública).
   const project = 'hgocyrzhgohetfpzbmfs';
   const ownerId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
   const owner = { username: 'comunidad', display_name: 'Comunidad' };
-  const releases = rows.slice(0, 14);
+  const releases = rows.slice(0, 26);
   const crate = {
     id: 'cr-u10', owner_id: ownerId, name: 'Colección larga', description: null, slug: 'coleccion-larga', is_public: true,
     created_at: '2026-09-01T00:00:00Z', updated_at: '2026-09-01T00:00:00Z', profiles: owner
@@ -362,7 +362,7 @@ test('U10: una colección de más de 12 lanzamientos usa la misma paginación', 
   await page.goto(`/coleccion/${crate.slug}?usuario=${owner.username}`);
   const nav = page.getByRole('navigation', { name: 'Paginación de la colección' });
   await expect(nav).toHaveClass(/ui-pagination/);
-  await expect(page.locator('.collection-results .card')).toHaveCount(12);
+  await expect(page.locator('.collection-results .card')).toHaveCount(24);
   await nav.getByRole('button', { name: 'Página siguiente' }).click();
   await expect(page.locator('.collection-results .card')).toHaveCount(2);
   await expect(nav).toContainText('2 de 2');

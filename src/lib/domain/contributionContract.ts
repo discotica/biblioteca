@@ -5,6 +5,13 @@
 export const RADAR_AXES = ['experimental', 'denso', 'sintetico', 'bailable', 'rapido'] as const;
 export type RadarAxis = (typeof RADAR_AXES)[number];
 export type ContributionRadar = Record<RadarAxis, number>;
+export const RADAR_LABELS: Record<RadarAxis, string> = {
+  experimental: 'Experimental',
+  denso: 'Denso',
+  sintetico: 'Sintético',
+  bailable: 'Bailable',
+  rapido: 'Rápido'
+};
 
 export type ReleaseTypeSlug = 'album' | 'ep' | 'single' | 'compilado' | 'sample-pack';
 
@@ -128,4 +135,20 @@ export function completeRadar(value: Partial<Record<RadarAxis, unknown>> | null 
     radar[axis] = number;
   }
   return radar;
+}
+
+/**
+ * El radar puesto por una persona: los cinco ejes marcados, de 1 a 5. Un eje en 0 está sin marcar
+ * (ningún lanzamiento publicado lleva ceros), así que no cuenta. Sin él no se envía ni se publica.
+ */
+export function hasRatedRadar(value: Partial<Record<RadarAxis, unknown>> | null | undefined): boolean {
+  const radar = completeRadar(value);
+  return !!radar && RADAR_AXES.every((axis) => radar[axis] > 0);
+}
+
+/** Los ejes en una línea, para resúmenes: «Experimental 3 · Denso 4 …», o '' sin marcar ninguno. */
+export function radarSummary(value: Partial<Record<RadarAxis, unknown>> | null | undefined): string {
+  const radar = completeRadar(value);
+  if (!radar || RADAR_AXES.every((axis) => !radar[axis])) return '';
+  return RADAR_AXES.map((axis) => `${RADAR_LABELS[axis]} ${radar[axis] || '—'}`).join(' · ');
 }

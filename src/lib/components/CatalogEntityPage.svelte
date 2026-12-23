@@ -17,7 +17,7 @@
   import Pagination from '$lib/ui/Pagination.svelte';
   import EmptyState from '$lib/ui/EmptyState.svelte';
   import { slugFromLanzamiento } from '$lib/utils/slugLanzamiento';
-  import { normalizeReleaseDate } from '$lib/domain/releases';
+  import { compareReleaseDates, normalizeReleaseDate } from '$lib/domain/releases';
   import { pageSlice, resultsSummary, totalPagesFor } from '$lib/domain/homeSearchView';
 
   /** Tipo de página: es la última miga. */
@@ -33,7 +33,8 @@
     { value: 'titulo-desc', label: 'Título Z → A' }
   ];
 
-  const byDate = (a: any, b: any) => normalizeReleaseDate(a.release_date).timestamp - normalizeReleaseDate(b.release_date).timestamp;
+  const byDate = (direction: 'asc' | 'desc') => (a: any, b: any) =>
+    compareReleaseDates(normalizeReleaseDate(a.release_date), normalizeReleaseDate(b.release_date), direction);
   const byTitle = (a: any, b: any) => (a.title ?? '').localeCompare(b.title ?? '');
 
   let order = 'fecha-desc';
@@ -48,8 +49,8 @@
   $: sorted = (() => {
     const list = [...releases];
     switch (order) {
-      case 'fecha-desc': return list.sort((a, b) => byDate(b, a));
-      case 'fecha-asc': return list.sort(byDate);
+      case 'fecha-desc': return list.sort(byDate('desc'));
+      case 'fecha-asc': return list.sort(byDate('asc'));
       case 'titulo-asc': return list.sort(byTitle);
       case 'titulo-desc': return list.sort((a, b) => byTitle(b, a));
       default: return list;

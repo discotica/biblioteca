@@ -301,9 +301,8 @@ test.describe('U15 catálogo', () => {
     const dialog = page.getByRole('dialog', { name: 'Publicar 2 lanzamientos' });
     await expect(dialog.getByRole('list', { name: 'Lanzamientos del lote' }).getByRole('listitem')).toHaveCount(2);
     const confirm = dialog.getByRole('button', { name: 'Publicar 2' });
-    await confirm.click();
-    await expect(dialog.getByRole('alert')).toContainText('Añade una observación');
-    expect(calls.filter((call) => call.path.includes('admin_batch_update'))).toEqual([]);
+    // La observación es opcional.
+    await expect(dialog.getByLabel(/Observación del cambio/)).not.toHaveAttribute('required');
 
     const listsBefore = listCalls(calls).length;
     const countsBefore = calls.filter((call) => call.path.includes('quick_view_counts')).length;
@@ -344,7 +343,7 @@ test.describe('U15 catálogo', () => {
     await pickRow(page, 'Lanzamiento 4');
     await page.getByRole('region', { name: 'Selección' }).getByRole('button', { name: 'Archivar' }).click();
     const dialog = page.getByRole('dialog', { name: 'Archivar 2 lanzamientos' });
-    await dialog.getByLabel(/Observación del cambio/).fill('Duplicados');
+    // Sin observación: el historial guarda la operación.
     await dialog.getByRole('button', { name: 'Archivar 2' }).click();
 
     const result = page.getByRole('dialog', { name: 'No se aplicó el lote' });
@@ -392,6 +391,19 @@ test.describe('U15 catálogo', () => {
     await expect(bar).toContainText('Un lote admite hasta 50. Quita 1 para continuar.');
     await expect(bar.getByRole('button', { name: 'Publicar' })).toBeDisabled();
     await expect(bar.getByRole('button', { name: 'Archivar' })).toBeDisabled();
+    expect(calls.filter((call) => call.path.includes('admin_batch_update'))).toEqual([]);
+  });
+
+  test('el lote no deja publicar sin radar aunque el servidor no lo liste entre lo que falta', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const sinRadar = { ...release(1), radar: { experimental: 0, denso: 0, sintetico: 0, bailable: 0, rapido: 0 } };
+    const calls = await mockStudio(page, 'admin', { items: [sinRadar, release(2)] });
+    await page.goto('/estudio/catalogo');
+    await pickRow(page, 'Lanzamiento 1');
+    await page.getByRole('region', { name: 'Selección' }).getByRole('button', { name: 'Publicar' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Publicar 1 lanzamiento' });
+    await expect(dialog.getByText('Falta: Radar')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Publicar 1' })).toBeDisabled();
     expect(calls.filter((call) => call.path.includes('admin_batch_update'))).toEqual([]);
   });
 

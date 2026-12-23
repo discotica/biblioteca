@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { RADAR, marcarRadar } from './apoyo/radar';
 
 // U13 — Sugerir por pasos y reportar con el lanzamiento identificado.
 // Con U13_CAPTURAS=1 guarda las capturas del relevo en docs/modernizacion/capturas-u13/.
@@ -180,6 +181,7 @@ for (const width of [390, 1440]) {
     await addChip(page, 'Países', 'Col', 'Colombia');
     await page.keyboard.press('Escape');
     await addChip(page, 'Sello', 'Sello propio', 'Añadir «Sello propio»', 'Sello propio');
+    await marcarRadar(page);
     await noOverflow(page);
     await shot(page, `2-datos-${width}`);
 
@@ -225,7 +227,7 @@ for (const width of [390, 1440]) {
     expect(payload).toEqual({
       version: 3, title: 'Pulso I', primary_artists: ['Artista detectado', 'Segunda artista'], collaborators: ['Artista invitada'],
       release_type: 'ep', release_date: '2026-09-18', genres: ['Ambient'], countries: ['Colombia'],
-      label: 'Sello propio'
+      label: 'Sello propio', radar: RADAR
     });
     expect(payload).not.toHaveProperty('team_note');
   });
@@ -234,7 +236,7 @@ for (const width of [390, 1440]) {
 test('U13 propuesta de cambio sin nota: se reenvía una propuesta con cambios solicitados dejando la nota vacía', async ({ page }) => {
   const changes = contribution({
     id: ids.changes, status: 'changes_requested', reviewer_note: 'Aclara los créditos.',
-    payload: { ...contribution().payload, team_note: 'Nota original' }
+    payload: { ...contribution().payload, radar: RADAR, team_note: 'Nota original' }
   });
   const { calls } = await mock(page, 'comunidad', [changes]);
   await page.goto(`/sugerir?draft=${ids.changes}`);

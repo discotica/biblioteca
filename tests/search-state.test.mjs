@@ -41,6 +41,11 @@ test('normaliza duplicados e inválidos, retira mes y conserva params ajenos sin
 test('política de orden conserva fecha explícita, elige match al primer criterio y radar al activarlo', () => {
   const clean = createSearchState();
   assert.equal(clean.order, 'fecha-desc');
+  // Sin criterios, «Más antiguo» vale y sobrevive a la URL; coincidencia y Radar no.
+  assert.equal(createSearchState({ order: 'fecha-asc' }).order, 'fecha-asc');
+  assert.equal(parseSearchState('?orden=fecha-asc').state.order, 'fecha-asc');
+  assert.equal(createSearchState({ order: 'match' }).order, 'fecha-desc');
+  assert.equal(createSearchState({ order: 'radar' }).order, 'fecha-desc');
   const text = createSearchState({ text: ['ambient'] });
   assert.equal(text.order, 'match');
   const radar = createSearchState({ radar: { experimental: 3 } });

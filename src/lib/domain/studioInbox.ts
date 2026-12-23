@@ -241,13 +241,15 @@ export const REPORT_STATUS_TONES: Record<ReportStatus, 'ok' | 'pending' | 'draft
   closed: 'neutral'
 };
 
-/** Abiertos (lo que cuenta la barra lateral) y cerrados (resueltos o cerrados), cada uno en su orden. */
+export const isOpenReport = (report: { status: string }) => (OPEN_REPORT_STATUSES as readonly string[]).includes(report.status);
+
+/** Abiertos (lo que cuenta la barra lateral) y resueltos (también los descartados), cada uno en su orden. */
 export function reportGroups<T extends { id: string; status: string }>(reports: T[]): InboxGroup<T>[] {
-  const open = reports.filter((report) => (OPEN_REPORT_STATUSES as readonly string[]).includes(report.status));
-  const closed = reports.filter((report) => !(OPEN_REPORT_STATUSES as readonly string[]).includes(report.status));
+  const open = reports.filter(isOpenReport);
+  const closed = reports.filter((report) => !isOpenReport(report));
   return [
     { id: 'open', label: 'Abiertos', empty: 'No hay reportes abiertos.', items: open },
-    { id: 'closed', label: 'Cerrados', empty: 'Ninguno todavía.', items: closed }
+    { id: 'closed', label: 'Resueltos', empty: 'Ninguno todavía.', items: closed }
   ];
 }
 

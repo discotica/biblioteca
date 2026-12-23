@@ -4,7 +4,9 @@
   import { page as pageStore } from '$app/stores';
   import ReleaseEditor from '$lib/components/estudio/ReleaseEditor.svelte';
   import { getStudioContext } from '$lib/components/estudio/context';
-  import { mergeById, missingFields } from '$lib/domain/releaseEditor';
+  import { markCorrectedReport } from '$lib/components/estudio/correctedReport';
+  import { hasRatedRadar } from '$lib/domain/contributionContract';
+  import { automaticReason, mergeById, missingFields } from '$lib/domain/releaseEditor';
   import {
     NEW_RELEASE_HREF,
     STUDIO_QUICK_VIEWS,
@@ -163,8 +165,10 @@
    * (un entorno sin D2), la misma comprobación de cliente que usa el editor.
    */
   function missingOf(snapshot: CatalogSnapshot) {
-    if (snapshot.signals) return snapshot.signals.missing_fields.map((field) => CATALOG_MISSING_FIELD_LABELS[field] ?? field);
-    return missingFields(snapshot);
+    if (!snapshot.signals) return missingFields(snapshot);
+    const missing = snapshot.signals.missing_fields.map((field) => CATALOG_MISSING_FIELD_LABELS[field] ?? field);
+    // El servidor no cuenta el radar entre lo que falta; aquí es obligatorio para publicar.
+    return hasRatedRadar(snapshot.radar) ? missing : [...missing, 'Radar'];
   }
   /** RC2-P1-01: la lista se lee después del await y se fusiona por id; la carga del editor no se pierde. */
   async function ensureArtists(ids: string[]) {
@@ -274,15 +278,11 @@
   }
   async function confirmBatch() {
     if (batchBusy) return;
-    if (!batchReason.trim()) {
-      batchError = 'Añade una observación del cambio. El historial de cada lanzamiento la guarda.';
-      return;
-    }
     if (batchOperation === 'publish' && blockedForPublish.length) return;
     batchBusy = true;
     batchError = '';
     try {
-      batchResult = await batchUpdateCatalog(batchOperation, pickedList, batchReason.trim());
+      batchResult = await batchUpdateCatalog(batchOperation, pickedList, batchReason.trim() || `${automaticReason(batchOperation)} en lote`);
       if (batchResult.applied) {
         picked = {};
         notice = batchSummary(batchOperation, batchResult);
@@ -295,7 +295,7 @@
       batchError = cause?.code === '42501'
         ? 'El servidor no permitió el lote. Solo administración puede publicar o archivar.'
         : cause?.code === '22023'
-          ? `El lote no es válido: revisa que no pase de ${CATALOG_BATCH_MAX} lanzamientos y que la observación no esté vacía.`
+          ? `El lote no es válido: revisa que no pase de ${CATALOG_BATCH_MAX} lanzamientos.`
           : 'No pudimos enviar el lote. Inténtalo de nuevo.';
     } finally {
       batchBusy = false;
@@ -329,8 +329,11 @@
   }
   function editorSaved(written = false) {
     studio.refreshCounts();
-    // Guardado desde un reporte: vuelve con «Resuelto» elegido, sin guardarlo.
-    if (written && fromReport) return void goto(studioReportHref(fromReport, true));
+    // Guardado desde un reporte: la bandeja lo marca como resuelto al volver.
+    if (written && fromReport) {
+      markCorrectedReport(fromReport);
+      return void goto(studioReportHref(fromReport));
+    }
     void loadList();
   }
 
@@ -573,7 +576,7 @@
         </li>
       {/each}
     </ul>
-    <Textarea label="Observación del cambio" required rows={2} bind:value={batchReason} hint="Se guarda en el historial de cada lanzamiento del lote." />
+    <Textarea label="Observación del cambio" optional rows={2} bind:value={batchReason} hint="Se guarda en el historial de cada lanzamiento del lote." />
     {#if batchError}<Notice tone="error">{batchError}</Notice>{/if}
   {:else}
     <div class="batch__summary" tabindex="-1" bind:this={batchSummaryEl}>

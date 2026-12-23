@@ -122,9 +122,9 @@ export function reportReturnId(desde: string | null | undefined): string | null 
   return desde.slice(REPORT_RETURN_PREFIX.length) || null;
 }
 
-/** Un reporte abierto en la bandeja. Con `corrected`, llega con «Resuelto» elegido (sin guardar). */
-export function studioReportHref(reportId: string, corrected = false): string {
-  return `${STUDIO_BASE}/reportes?reporte=${encodeURIComponent(reportId)}${corrected ? '&corregido=1' : ''}`;
+/** Un reporte abierto en la bandeja. */
+export function studioReportHref(reportId: string): string {
+  return `${STUDIO_BASE}/reportes?reporte=${encodeURIComponent(reportId)}`;
 }
 
 /** Reportes de un lanzamiento. */

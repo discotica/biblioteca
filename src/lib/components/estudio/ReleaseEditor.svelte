@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import EditorHistory from './EditorHistory.svelte';
   import ReleaseForm from './ReleaseForm.svelte';
   import { studioProposalsHref, studioReportsHref } from '$lib/domain/studio';
-  import { EDITOR_SECTIONS, changedFields, isPendingId, mergeById, missingFields, pendingName, primaryLink, validateRelease } from '$lib/domain/releaseEditor';
-  import { Button, Dialog, ErrorState, IconButton, LoadingIndicator, Menu, Notice, Sheet, SourceLink, StatusDot, Textarea, type MenuGroup, type MenuItem, type StatusTone } from '$lib/ui';
+  import { EDITOR_SECTIONS, automaticReason, changedFields, isPendingId, mergeById, missingFields, pendingName, primaryLink, validateRelease } from '$lib/domain/releaseEditor';
+  import { Button, Dialog, ErrorState, IconButton, LoadingIndicator, Menu, Sheet, SourceLink, StatusDot, Textarea, type MenuGroup, type MenuItem, type StatusTone } from '$lib/ui';
   import {
     getArtistsByIds,
     getCatalogHistory,
@@ -72,12 +72,9 @@
   // sello nuevos se crean al guardar.
   let dialog = $state<DialogKind>(null);
   let dialogOpen = $state(false);
-  let dialogError = $state('');
   let pendingHistory = $state<CatalogHistory | null>(null);
   let revertReason = $state('');
   let returnFocus = $state<HTMLElement | null>(null);
-
-  let noteEl = $state<HTMLInputElement>();
 
   // U22: el historial deja de ser una sección y se abre en una hoja desde la cabecera.
   let historyOpen = $state(false);
@@ -177,27 +174,16 @@
   // ---------------------------------------------------------------------------
   // Guardar, publicar, archivar y revertir (E06, sin cambios de payload)
 
-  async function fail(text: string, focusNote = false) {
+  function fail(text: string) {
     feedback = { tone: 'error', text };
-    if (focusNote) {
-      await tick();
-      noteEl?.focus();
-    }
-  }
-
-  function needsObservation() {
-    if (observation.trim()) return false;
-    void fail('Añade una observación del cambio. El historial auditado la exige.', true);
-    return true;
   }
 
   function askFor(kind: 'publish' | 'archive', trigger: HTMLElement | null) {
     if (!selected) return;
     if (kind === 'publish') {
       const invalid = validateRelease(selected, true);
-      if (invalid) return void fail(invalid);
+      if (invalid) return fail(invalid);
     }
-    if (needsObservation()) return;
     feedback = null;
     openDialog(kind, trigger);
   }
@@ -215,14 +201,13 @@
     const invalid = validateRelease(selected, operation === 'publish');
     if (invalid) {
       if (!selected.title.trim()) titleError = invalid;
-      return void fail(invalid);
+      return fail(invalid);
     }
-    if (needsObservation()) return;
     busy = true;
     feedback = null;
     try {
       const snapshot = $state.snapshot(selected) as CatalogSnapshot;
-      const outcome = await saveCatalog(snapshot, observation, operation);
+      const outcome = await saveCatalog(snapshot, observation.trim() || automaticReason(operation, changes), operation);
       await refresh(outcome.release_id, true);
       feedback = {
         tone: 'success',
@@ -248,16 +233,12 @@
 
   async function submitRevert() {
     if (!pendingHistory || !selected || busy) return;
-    if (!revertReason.trim()) {
-      dialogError = 'Añade una observación para explicar la reversión.';
-      return;
-    }
     busy = true;
     feedback = null;
     // Al terminar se cierran el diálogo y la hoja: el resultado se lee en la barra.
     returnFocus = historyButton ?? null;
     try {
-      await revertCatalog(pendingHistory.change_set_id, pendingHistory.result_version, revertReason);
+      await revertCatalog(pendingHistory.change_set_id, pendingHistory.result_version, revertReason.trim() || `Reversión de «${pendingHistory.reason}»`);
       await refresh(undefined, true);
       feedback = { tone: 'success', text: 'Cambio revertido mediante una nueva entrada auditada.' };
       observation = '';
@@ -274,7 +255,6 @@
   }
 
   function openDialog(kind: Exclude<DialogKind, null>, trigger: HTMLElement | null = null) {
-    dialogError = '';
     returnFocus = trigger ?? (document.activeElement as HTMLElement | null);
     dialog = kind;
     dialogOpen = true;
@@ -301,7 +281,6 @@
     bind:artists
     bind:titleError
     bind:note={observation}
-    bind:noteElement={noteEl}
     {genres}
     {countries}
     {types}
@@ -314,8 +293,7 @@
     {changes}
     clean={!dirty}
     noteLabel="Observación del cambio"
-    notePlaceholder="¿Qué cambió? (queda en el historial)"
-    noteRequired
+    notePlaceholder="Observación (opcional, queda en el historial)"
     onnoteenter={() => void submit()}
     onmessage={(text) => fail(text)}
   >
@@ -360,7 +338,7 @@
 
 <Dialog bind:open={dialogOpen} title={dialogTitle} size="sm" dismissible={!busy} {returnFocus} onclose={closeDialog} initialFocus="[data-dialog-focus]">
   {#if dialog === 'publish' && selected}
-    <p class="editor__dialog-text"><strong>{selected.title}</strong> quedará visible en el catálogo. Se registrarán la observación y la versión actual.</p>
+    <p class="editor__dialog-text"><strong>{selected.title}</strong> quedará visible en el catálogo. </p>
     <dl class="editor__dialog-facts">
       <dt>Artistas</dt><dd>{artistLine}</dd>
       <dt>Fecha</dt><dd>{formatDate(selected.release_date)}</dd>
@@ -369,9 +347,8 @@
     <p class="editor__dialog-text">El lanzamiento dejará de aparecer públicamente. Su identidad, colecciones e historial se conservarán.</p>
   {:else if dialog === 'revert' && pendingHistory}
     <p class="editor__dialog-text">Se restaurará el estado anterior a «{pendingHistory.reason}» mediante un nuevo cambio auditado. No se sobrescribirán ediciones posteriores.</p>
-    <Textarea label="Observación de la reversión" required rows={2} bind:value={revertReason} placeholder="¿Por qué se revierte?" data-dialog-focus />
+    <Textarea label="Observación de la reversión" optional rows={2} bind:value={revertReason} placeholder="¿Por qué se revierte?" data-dialog-focus />
   {/if}
-  {#if dialogError}<Notice tone="error" class="editor__dialog-error">{dialogError}</Notice>{/if}
   {#snippet footer()}
     <Button variant="secondary" disabled={busy} onclick={closeDialog}>{dialog === 'publish' ? 'Seguir editando' : 'Cancelar'}</Button>
     {#if dialog === 'publish'}
@@ -424,5 +401,4 @@
   }
   .editor__dialog-facts dt { color: var(--color-texto-tenue); }
   .editor__dialog-facts dd { margin: 0; color: var(--color-texto); }
-  :global(.editor__dialog-error) { margin-top: var(--space-3); }
 </style>

@@ -75,7 +75,7 @@
   }
 
   function errorText(cause: any, fallback: string) {
-    if (cause?.code === '23514') return 'Para publicar faltan datos: portada HTTPS, enlace principal, fecha, tipo, sello, artista, género y país.';
+    if (cause?.code === '23514') return 'Para publicar faltan datos: portada HTTPS, enlace principal, fecha, tipo, sello, artista, género, país y radar.';
     return describeContributionError(cause)?.message ?? (cause?.message || fallback);
   }
 

@@ -42,6 +42,7 @@
   import { AccountLayout, Container, InboxDetail, InboxField, InboxItem, InboxLayout, ReadingLayout, ToolLayout, type ContainerSize } from '$lib/layouts';
   import LanzamientoCard from '$lib/components/LanzamientoCard.svelte';
   import LanzamientoFila from '$lib/components/LanzamientoFila.svelte';
+  import LanzamientosCabecera from '$lib/components/LanzamientosCabecera.svelte';
   import CollectionTile from '$lib/components/colecciones/CollectionTile.svelte';
   import type { Crate } from '$lib/stores/cratesStore';
 
@@ -883,8 +884,9 @@
 
     <section class="lab__section" id="fila" aria-labelledby="t-fila">
       <h2 id="t-fila">Fila (modo lista)</h2>
-      <p class="lab__note">Las mismas piezas, densas. En móvil, sin géneros. Sin radar: a 56 px no se lee.</p>
+      <p class="lab__note">Las mismas piezas en columnas, según el ancho de la fila. Compacta: sin radar, y en móvil también sin géneros.</p>
       <div class="lanzamientos-lista">
+        <LanzamientosCabecera />
         {#each RELEASE_SAMPLES as release (release.slug)}
           <LanzamientoFila lanzamiento={release} onabrir={(item) => (opened = item.title)} />
         {/each}

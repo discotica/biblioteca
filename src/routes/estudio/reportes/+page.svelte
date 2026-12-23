@@ -1,18 +1,20 @@
 <script lang="ts">
-  // Reportes del Estudio (U17, U24): bandeja solo para administración. La lista lleva el estado
-  // como punto y la descripción; el detalle pone la descripción como titular, el lanzamiento
-  // como bloque de acción («Corregir lanzamiento» abre el editor y al guardar vuelve aquí con
-  // «Resuelto» elegido, sin guardarlo) y la clasificación de siempre
-  // (`admin_update_problem_report`). El layout ya comprobó sesión y rol.
+  // Reportes del Estudio (U17, U24): bandeja solo para administración. La lista es lo que queda
+  // por atender; los resueltos y los descartados salen de ella y se ven con «Ver resueltos», desde
+  // donde se pueden reabrir. Un reporte se resuelve con su botón o al guardar el lanzamiento desde
+  // «Corregir lanzamiento»; en los dos casos se abre el siguiente. Estado, asignado y nota son
+  // para organizarse mientras sigue abierto (`admin_update_problem_report`). El layout ya
+  // comprobó sesión y rol.
   import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { Button, Cover, EmptyState, ErrorState, Icon, IconButton, LoadingIndicator, Notice, Select, StatusDot, Textarea, type StatusTone } from '$lib/ui';
   import { InboxDetail, InboxField, InboxItem, InboxLayout, ToolHeader } from '$lib/layouts';
   import { getStudioContext } from '$lib/components/estudio/context';
+  import { takeCorrectedReport } from '$lib/components/estudio/correctedReport';
   import { InboxSelection } from '$lib/components/estudio/inboxSelection.svelte';
   import { studioReleaseHref, studioReportsHref, withParams } from '$lib/domain/studio';
-  import { OPEN_REPORT_STATUSES, REPORT_STATUS_TONES, relativeInboxDate, reportContextRows, reportGroups, selectInboxItem } from '$lib/domain/studioInbox';
+  import { OPEN_REPORT_STATUSES, REPORT_STATUS_TONES, inboxNeighbor, isOpenReport, relativeInboxDate, reportContextRows, reportGroups, selectInboxItem } from '$lib/domain/studioInbox';
   import { dictionaries, getArtistsByIds, getCatalogRelease, type CatalogSnapshot, type CatalogStatus, type DictionaryEntry } from '$lib/services/adminCatalog';
   import {
     loadProblemReports,
@@ -28,7 +30,8 @@
   const catalogAvailable = studio.sections.includes('catalogo');
   const selection = new InboxSelection('reporte');
   const dateFormat = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
-  const STATUS_OPTIONS = REPORT_STATUSES.map(([value, label]) => ({ value, label }));
+  /** Solo los abiertos: resolver, descartar y reabrir son botones. */
+  const STATUS_OPTIONS = REPORT_STATUSES.filter(([value]) => (OPEN_REPORT_STATUSES as readonly string[]).includes(value)).map(([value, label]) => ({ value, label }));
   /** En la lista, la categoría en una palabra. */
   const SHORT_CATEGORIES: Record<string, string> = { catalog_error: 'Catálogo', technical_bug: 'Técnico', general_feedback: 'Comentario' };
   const RELEASE_STATUS: Record<CatalogStatus, { label: string; tone: StatusTone }> = {
@@ -44,7 +47,8 @@
   let reports = $state<ProblemReport[]>([]);
   let loadError = $state('');
   let actionError = $state('');
-  let flash = $state('');
+  /** El resultado de la última acción y, si cerró un reporte, cuál se puede deshacer. */
+  let flash = $state<{ text: string; undo?: string } | null>(null);
   let busy = $state('');
   let reportNotes = $state<Record<string, string>>({});
   let reportStates = $state<Record<string, ProblemReport['status']>>({});
@@ -59,12 +63,18 @@
   const visible = $derived(
     reports.filter((report) => (!releaseFilter || report.release_id === releaseFilter) && (!authorFilter || report.author_id === authorFilter))
   );
-  const groups = $derived(reportGroups(visible));
+  /** ?ver=resueltos: los que ya se atendieron. */
+  const showClosed = $derived(page.url.searchParams.get('ver') === 'resueltos');
+  const allGroups = $derived(reportGroups(visible));
+  const groups = $derived(allGroups.filter((group) => group.id === (showClosed ? 'closed' : 'open')));
+  const closedCount = $derived(allGroups.find((group) => group.id === 'closed')?.items.length ?? 0);
   const ordered = $derived(groups.flatMap((group) => group.items));
   const ids = $derived(ordered.map((report) => report.id));
   const selectedId = $derived(loaded ? selectInboxItem(ids, selection.requested, selection.wide) : null);
   const selected = $derived(ordered.find((report) => report.id === selectedId) ?? null);
-  const openCount = $derived(visible.filter((report) => (OPEN_REPORT_STATUSES as readonly string[]).includes(report.status)).length);
+  const openCount = $derived(visible.filter(isOpenReport).length);
+
+  let takenBack = takeCorrectedReport();
 
   async function load() {
     loaded = false;
@@ -77,30 +87,24 @@
     } finally {
       loaded = true;
     }
+    // Vuelta del editor: corregir el lanzamiento resuelve su reporte.
+    const corrected = reports.find((report) => report.id === takenBack);
+    takenBack = null;
+    if (corrected && isOpenReport(corrected)) return void decide(corrected, 'resolved', 'Lanzamiento corregido y reporte resuelto.');
+    // Un enlace a un reporte ya resuelto se abre en su lista.
+    const requested = reports.find((report) => report.id === selection.requested);
+    if (requested && !isOpenReport(requested) !== showClosed) {
+      void goto(withParams(page.url, { ver: isOpenReport(requested) ? null : 'resueltos' }), { replaceState: true, noScroll: true, keepFocus: true });
+    }
   }
 
   $effect(() => {
-    void load();
+    untrack(() => void load());
   });
 
   $effect(() => {
     void selectedId;
     actionError = '';
-  });
-
-  // Vuelta del editor (?corregido=1): «Resuelto» queda elegido, sin guardarlo. El parámetro sale
-  // de la URL para que recargar no lo vuelva a elegir.
-  $effect(() => {
-    if (!loaded || !page.url.searchParams.has('corregido')) return;
-    const id = page.url.searchParams.get('reporte');
-    untrack(() => {
-      const report = reports.find((entry) => entry.id === id);
-      if (report) {
-        if (report.status !== 'resolved' && report.status !== 'closed') reportStates[report.id] = 'resolved';
-        flash = 'Lanzamiento guardado. Falta guardar el reporte.';
-      }
-      void goto(withParams(page.url, { corregido: null }), { replaceState: true, noScroll: true, keepFocus: true });
-    });
   });
 
   // El lanzamiento del reporte abierto, una vez por lanzamiento.
@@ -155,25 +159,57 @@
   // Como en E18, guardar asigna a quien clasifica salvo que elija otra cosa.
   const assignee = (report: ProblemReport) => reportAssignees[report.id] ?? report.assigned_to ?? userId;
 
-  async function save(report: ProblemReport) {
-    // Si pasa a "Cerrados", sigue abierto en el detalle.
-    await selection.pin(report.id);
+  const edited = (report: ProblemReport) =>
+    (reportStates[report.id] ?? report.status) !== report.status || report.id in reportAssignees || !!reportNotes[report.id]?.trim();
+
+  async function update(report: ProblemReport, status: ProblemReport['status']): Promise<ProblemReport | null> {
+    if (busy) return null;
     busy = report.id;
     actionError = '';
-    flash = '';
+    flash = null;
     try {
-      const updated = await updateProblemReport(report.id, reportStates[report.id] ?? report.status, assignee(report) || null, reportNotes[report.id] ?? '');
-      reports = reports.map((entry) => (entry.id === updated.id ? updated : entry));
+      const updated = await updateProblemReport(report.id, status, assignee(report) || null, reportNotes[report.id] ?? '');
       delete reportStates[report.id];
       delete reportNotes[report.id];
       delete reportAssignees[report.id];
-      flash = `Reporte actualizado: ${reportStatusLabel(updated.status)}.`;
       studio.refreshCounts();
+      return updated;
     } catch (cause: any) {
       actionError = cause?.message || 'No se pudo actualizar el reporte.';
+      return null;
     } finally {
       busy = '';
     }
+  }
+  const replace = (updated: ProblemReport) => (reports = reports.map((entry) => (entry.id === updated.id ? updated : entry)));
+
+  /** Guarda estado, asignado y nota de un reporte que sigue abierto. */
+  async function save(report: ProblemReport) {
+    const updated = await update(report, reportStates[report.id] ?? report.status);
+    if (!updated) return;
+    replace(updated);
+    flash = { text: `Reporte actualizado: ${reportStatusLabel(updated.status)}.` };
+  }
+
+  /** Resolver, descartar o reabrir: sale de esta lista y se abre el siguiente. */
+  async function decide(report: ProblemReport, status: 'resolved' | 'closed' | 'triaged', text: string) {
+    const next = inboxNeighbor(ids, report.id);
+    const updated = await update(report, status);
+    if (!updated) return;
+    replace(updated);
+    flash = { text, ...(status === 'triaged' ? {} : { undo: updated.id }) };
+    selection.advance(next);
+  }
+
+  /** Deshacer desde el aviso: vuelve a abiertos y queda seleccionado. */
+  async function reopen(id: string) {
+    const report = reports.find((entry) => entry.id === id);
+    if (!report) return;
+    const updated = await update(report, 'triaged');
+    if (!updated) return;
+    replace(updated);
+    flash = { text: 'Reporte reabierto.' };
+    selection.advance(updated.id, { ver: null });
   }
 </script>
 
@@ -181,6 +217,11 @@
 
 <ToolHeader title="Reportes" count={loaded && !loadError ? `${openCount} ${openCount === 1 ? 'abierto' : 'abiertos'}` : undefined}>
   {#snippet actions()}
+    {#if loaded && !loadError && (showClosed || closedCount)}
+      <Button size="sm" variant="secondary" href={withParams(page.url, { ver: showClosed ? null : 'resueltos', reporte: null })}>
+        {showClosed ? 'Ver abiertos' : `Ver resueltos (${closedCount})`}
+      </Button>
+    {/if}
     {#if releaseFilter || authorFilter}
       <Button size="sm" variant="secondary" href={studioReportsHref()}>Ver todos</Button>
       {#if releaseFilter && catalogAvailable}<Button size="sm" variant="secondary" href={studioReleaseHref(releaseFilter)}>Abrir el lanzamiento</Button>{/if}
@@ -188,7 +229,12 @@
   {/snippet}
 </ToolHeader>
 
-{#if flash}<Notice tone="success" class="reportes__notice">{flash}</Notice>{/if}
+{#if flash}
+  <Notice tone="success" class="reportes__notice">
+    {flash.text}
+    {#if flash.undo}<Button variant="link" size="sm" disabled={!!busy} onclick={() => flash?.undo && reopen(flash.undo)}>Reabrir</Button>{/if}
+  </Notice>
+{/if}
 
 {#if !loaded}
   <div class="reportes__loading"><LoadingIndicator label="Cargando reportes" /></div>
@@ -223,7 +269,7 @@
         <EmptyState
           size="inline"
           icon="bandeja"
-          message={ids.length ? 'Elige un reporte de la lista.' : releaseFilter ? 'Este lanzamiento no tiene reportes.' : 'Sin reportes'}
+          message={ids.length ? 'Elige un reporte de la lista.' : releaseFilter && !visible.length ? 'Este lanzamiento no tiene reportes.' : showClosed ? 'No hay reportes resueltos.' : 'No hay reportes por atender.'}
         />
       {/if}
     {/snippet}
@@ -263,7 +309,7 @@
       {@render Release(report, report.release_id)}
     {/if}
 
-    <div class="reporte__fields">
+    {#if isOpenReport(report)}<div class="reporte__fields">
       <Select
         label="Estado"
         options={STATUS_OPTIONS}
@@ -284,7 +330,7 @@
         rows={3}
         bind:value={() => reportNotes[report.id] ?? '', (value) => (reportNotes[report.id] = value)}
       />
-    </div>
+    </div>{/if}
 
     {#if context.length}
       <details class="reportes__context">
@@ -298,7 +344,14 @@
     {#snippet actions()}
       {#if actionError}<Notice tone="error">{actionError}</Notice>{/if}
       <div class="l-inbox-buttons reporte__buttons">
-        <Button variant={fixable ? 'secondary' : 'primary'} onclick={() => save(report)} loading={busy === report.id} disabled={busy === report.id}>Guardar</Button>
+        {#if isOpenReport(report)}
+          <Button variant="ghost" disabled={!!busy} title="Se cierra sin corregir nada: repetido, no aplica o no se entiende." onclick={() => decide(report, 'closed', 'Reporte descartado.')}>Descartar</Button>
+          <span class="reporte__spacer"></span>
+          {#if edited(report)}<Button variant="secondary" disabled={!!busy} onclick={() => save(report)}>Guardar cambios</Button>{/if}
+          <Button variant={fixable ? 'secondary' : 'primary'} icon="check" disabled={!!busy} loading={busy === report.id} onclick={() => decide(report, 'resolved', 'Reporte resuelto.')}>Marcar como resuelto</Button>
+        {:else}
+          <Button variant="secondary" disabled={!!busy} loading={busy === report.id} onclick={() => reopen(report.id)}>Reabrir</Button>
+        {/if}
       </div>
     {/snippet}
   </InboxDetail>
@@ -331,7 +384,7 @@
       <Button
         icon="editar"
         href={studioReleaseHref(releaseId, report.id)}
-        title="Abre el lanzamiento en el editor; al guardar vuelves aquí con «Resuelto» elegido."
+        title="Abre el lanzamiento en el editor; al guardar, el reporte queda resuelto."
       >Corregir lanzamiento</Button>
     </div>
   </section>
@@ -401,6 +454,7 @@
   .reporte__fields :global(.reporte__note) { grid-column: 1 / -1; }
 
   .reporte__buttons { justify-content: flex-end; }
+  .reporte__spacer { flex: 1 1 auto; }
 
   .reportes__context summary {
     display: flex;

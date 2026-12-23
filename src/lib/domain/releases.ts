@@ -131,6 +131,20 @@ export function normalizeReleaseDate(value: unknown): ReleaseDateValue {
   return { iso: null, display: raw, year: '', month: '', timestamp: 0 };
 }
 
+/** Antes de este año una fecha es un error de digitación («0202-08-15»), no un lanzamiento. */
+const FIRST_PLAUSIBLE_YEAR = 1900;
+
+const sortableTime = (date: ReleaseDateValue): number | null =>
+  Number(date.year) >= FIRST_PLAUSIBLE_YEAR ? date.timestamp : null;
+
+/** Orden por fecha en los dos sentidos. Sin fecha, o con una imposible, siempre al final. */
+export function compareReleaseDates(a: ReleaseDateValue, b: ReleaseDateValue, direction: 'asc' | 'desc'): number {
+  const left = sortableTime(a);
+  const right = sortableTime(b);
+  if (left === null || right === null) return Number(left === null) - Number(right === null);
+  return direction === 'asc' ? left - right : right - left;
+}
+
 export function normalizeReleaseType(value: unknown): ReleaseType | null {
   const normalized = text(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   if (normalized === 'disco' || normalized === 'album') return 'Álbum';

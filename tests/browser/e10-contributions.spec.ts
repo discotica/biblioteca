@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { marcarRadar } from './apoyo/radar';
 
 const project = 'hgocyrzhgohetfpzbmfs';
 const ids = {
@@ -23,7 +24,8 @@ const payload = (title: string) => ({
   genres: ['Ambient'],
   countries: ['Colombia'],
   label: 'Sello ejemplo',
-  team_note: 'Contexto de la persona autora'
+  team_note: 'Contexto de la persona autora',
+  radar: { experimental: 3, denso: 2, sintetico: 4, bailable: 1, rapido: 5 }
 });
 
 function contribution(input: Partial<Record<string, unknown>> = {}) {
@@ -188,6 +190,7 @@ test('E10 detección explícita/lenta, borrador y envío idempotente visible a 3
   await addChip(page, 'Países', 'Colombia');
   await page.keyboard.press('Escape');
   await chooseIndependent(page);
+  await marcarRadar(page);
   await page.getByRole('button', { name: 'Guardar borrador' }).click();
   await expect(page.getByText('Borrador guardado. Puedes retomarlo desde tu perfil.')).toBeVisible();
   // U13: revisar datos → nota (opcional) → enviar.
@@ -227,6 +230,7 @@ test('E10 conserva edición manual tras fallo, enfoca obligatorios y muestra err
   await addChip(page, 'Países', 'Chile');
   await page.keyboard.press('Escape');
   await chooseIndependent(page);
+  await marcarRadar(page);
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.route(`https://${project}.supabase.co/rest/v1/rpc/submit_contribution`, (route) => json(route, { code: '503', message: 'Fallo remoto reproducible' }, 503));

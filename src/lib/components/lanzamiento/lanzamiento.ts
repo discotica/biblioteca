@@ -2,7 +2,7 @@
  * Datos y enlaces de la tarjeta y la fila de lanzamiento (U8). Puros: no leen
  * la página ni el DOM. Quien los usa pasa la búsqueda actual (`$page.url.search`).
  */
-import { normalizeReleaseDate, type ArtistCredit, type Release } from '$lib/domain/releases';
+import { normalizeReleaseDate, type ArtistCredit, type Release, type ReleaseDateValue } from '$lib/domain/releases';
 import { createSearchState, parseSearchState, serializeSearchState } from '$lib/domain/searchState';
 import { removeBetaInvitationParams, withoutBetaInvitationSearch } from '$lib/domain/betaInvitation';
 import { slugify } from '$lib/utils/slugify';
@@ -20,13 +20,26 @@ export type ReleaseSummary = {
   title: string;
   cover: string;
   year: string;
+  /** "2 oct 2026"; sin fecha exacta, lo que haya. */
+  date: string;
+  type: string;
   /** Primer país: la tarjeta muestra uno. */
   country: string;
+  /** Todos los países: la fila los muestra. */
+  countries: string[];
   label: string;
   genres: string[];
   moreGenres: string[];
   radar: Release['radar'];
 };
+
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function shortDate({ iso, display }: ReleaseDateValue): string {
+  if (!iso) return display;
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
 
 const text = (value: unknown) => (value ?? '').toString().trim();
 const list = (value: unknown): string[] =>
@@ -34,12 +47,17 @@ const list = (value: unknown): string[] =>
 
 export function summarizeRelease(release: Partial<Release> | null | undefined): ReleaseSummary {
   const genres = list(release?.genres?.length ? release.genres : release?.genre);
+  const countries = list(release?.countries?.length ? release.countries : release?.country);
+  const date = release?.releaseDate ?? normalizeReleaseDate(release?.release_date);
   return {
     slug: release ? slugFromLanzamiento(release) : '',
     title: text(release?.title),
     cover: text(release?.coverUrl || release?.cover),
-    year: release?.releaseDate?.year || normalizeReleaseDate(release?.release_date).year,
-    country: list(release?.countries?.length ? release.countries : release?.country)[0] ?? '',
+    year: date.year || normalizeReleaseDate(release?.release_date).year,
+    date: shortDate(date),
+    type: text(release?.releaseType ?? release?.type),
+    country: countries[0] ?? '',
+    countries,
     label: text(release?.label),
     genres: genres.slice(0, VISIBLE_GENRES),
     moreGenres: genres.slice(VISIBLE_GENRES),

@@ -1,4 +1,4 @@
-import { allArtistCredits, type Release, type ReleaseType } from './releases.ts';
+import { allArtistCredits, compareReleaseDates, type Release, type ReleaseType } from './releases.ts';
 
 /** Stable, locale-independent key used only for matching; never for display. */
 export function normalizeSearchText(value: unknown): string {
@@ -75,9 +75,9 @@ export interface SearchResult {
 const EMPTY_CATEGORY = (): CategoryMatch => ({ active: false, matched: 0, required: 0, score: 1, complete: true });
 const identity = (release: Release) => release.id || release.slug;
 const dateDescending = (a: ReleaseMatch, b: ReleaseMatch) =>
-  b.release.releaseDate.timestamp - a.release.releaseDate.timestamp || identity(a.release).localeCompare(identity(b.release));
+  compareReleaseDates(a.release.releaseDate, b.release.releaseDate, 'desc') || identity(a.release).localeCompare(identity(b.release));
 const dateAscending = (a: ReleaseMatch, b: ReleaseMatch) =>
-  a.release.releaseDate.timestamp - b.release.releaseDate.timestamp || identity(a.release).localeCompare(identity(b.release));
+  compareReleaseDates(a.release.releaseDate, b.release.releaseDate, 'asc') || identity(a.release).localeCompare(identity(b.release));
 const vectorDescending = (a: readonly number[], b: readonly number[]) => {
   for (let index = 0; index < a.length; index += 1) if (a[index] !== b[index]) return b[index] - a[index];
   return 0;

@@ -12,7 +12,8 @@
   // Filtros activos (U10). Una banda horizontal desplazable con chips
   // compactos: en móvil y en la hoja siempre; en desktop las chips pasan a
   // varias líneas si no caben. Sustituye la fila medida con "+N" de E15.
-  import { afterUpdate, beforeUpdate, createEventDispatcher, onDestroy, tick } from 'svelte';
+  import { createEventDispatcher, onDestroy, tick } from 'svelte';
+  import { fade } from 'svelte/transition';
   import Chip from '$lib/ui/Chip.svelte';
   import Icon from '$lib/ui/Icon.svelte';
 
@@ -30,11 +31,11 @@
 
   const dispatch = createEventDispatcher<{ remove: SearchPill }>();
 
-  // Al cambiar `align`, las chips se desplazan a su sitio nuevo (FLIP) con la
-  // duración y la curva del campo que acompañan, en lugar de saltar.
-  let list: HTMLUListElement | undefined;
-  let previousAlign = align;
-  let before: Map<Element, DOMRect> | null = null;
+  // Una chip nueva aparece en su sitio con el ritmo del campo que acompaña.
+  const entrada = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { duration: 0 };
+    return { duration: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-campo')) || 0 };
+  };
 
   $: recortar = limit > 0 && pills.length > limit;
   $: visibles = recortar ? pills.slice(0, limit) : pills;
@@ -80,37 +81,12 @@
     // El chip quitado se lleva el foco: vuelve al botón mientras quede algo.
     if (masAbierto && masBoton?.isConnected) masBoton.focus();
   }
-
-  beforeUpdate(() => {
-    if (list && align !== previousAlign) {
-      before = new Map(Array.from(list.children, (item) => [item, item.getBoundingClientRect()]));
-    }
-  });
-
-  afterUpdate(() => {
-    previousAlign = align;
-    const from = before;
-    before = null;
-    if (!from || !list || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const style = getComputedStyle(list);
-    const duration = Number.parseFloat(style.getPropertyValue('--motion-fast')) || 0;
-    const easing = style.getPropertyValue('--ease-expressive').trim() || 'ease-out';
-    for (const item of list.children) {
-      const start = from.get(item);
-      if (!start) continue;
-      const end = item.getBoundingClientRect();
-      const dx = start.left - end.left;
-      const dy = start.top - end.top;
-      if (!dx && !dy) continue;
-      item.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration, easing });
-    }
-  });
 </script>
 
 {#if pills.length}
-  <ul class="pills pills--{layout}" class:pills--center={align === 'center'} class:pills--end={align === 'end'} aria-label={label} bind:this={list}>
+  <ul class="pills pills--{layout}" class:pills--center={align === 'center'} class:pills--end={align === 'end'} aria-label={label}>
     {#each visibles as pill (pill.id)}
-      <li>
+      <li in:fade|global={entrada()}>
         <Chip
           kind="filter"
           class="chip-activo"

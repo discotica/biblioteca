@@ -119,11 +119,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       await expect(title.getByRole('link')).toHaveAttribute('title', /título largo que no cabe en dos líneas de la tarjeta$/);
     });
 
-    // U10 (decisión del equipo): la fila usa la composición móvil en todos los anchos, sin géneros.
-    test('la fila no muestra géneros en ningún ancho', async ({ page }) => {
+    test('la fila reparte los datos en columnas en ancho; en móvil, tres líneas sin géneros ni radar', async ({ page }) => {
       await openLab(page);
-      const genres = page.locator('.lab__u8 .fila').first().getByRole('link', { name: 'Electrónica' });
-      await expect(genres).toHaveCount(0);
+      const wide = viewport.width > 768;
+      const row = page.locator('.lab__u8 .fila').first();
+      await expect(row.getByRole('link', { name: 'Electrónica' })).toHaveCount(wide ? 1 : 0);
+      await expect(row.locator('.ui-chip')).toHaveCount(0);
+      await expect(page.locator('.lab__u8 .cabecera__rejilla')).toBeVisible({ visible: wide });
+      await expect(row.locator('.datos')).toBeVisible({ visible: !wide });
     });
   });
 }
@@ -293,6 +296,33 @@ test.describe('radar con el dedo (390)', () => {
       expect(size.w).toBeGreaterThanOrEqual(44);
       expect(size.h).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  test('fila: géneros y país filtran, las columnas coinciden con la cabecera y el radar solo sale en ancho', async ({ page }) => {
+    await page.locator('.ui-view-toggle button:visible').last().click();
+    const row = page.locator('.fila').first();
+    const radar = row.getByRole('img', { name: 'Radar: Experimental 1 · Denso 2 · Sintético 3 · Bailable 4 · Rápido 5' });
+    const left = (locator: Locator) => locator.evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(radar).toBeVisible();
+    for (const [title, link] of [['Géneros', 'Electro'], ['País', 'Colombia'], ['Sello', 'Sello U8']]) {
+      expect(await left(page.locator('.cabecera').getByText(title, { exact: true })), title)
+        .toBe(await left(row.getByRole('link', { name: link, exact: true })));
+    }
+    await page.setViewportSize({ width: 834, height: 900 });
+    await expect(radar).toBeHidden();
+    await expect(row.getByRole('link', { name: 'House', exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(radar).toBeHidden();
+    await expect(row.getByRole('link', { name: 'House', exact: true })).toBeHidden();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await row.getByRole('link', { name: 'House', exact: true }).click();
+    await expect(page).toHaveURL(/genero=House/);
+    await expect(page).not.toHaveURL(/lanzamiento=/);
+    await page.locator('.fila').first().getByRole('link', { name: 'Colombia', exact: true }).click();
+    await expect(page).toHaveURL(/pais=Colombia/);
+    await expect(page).toHaveURL(/genero=House/);
   });
 
   // U18 H3: el área de país y sello mide 44 de alto; donde se cruza con el texto
