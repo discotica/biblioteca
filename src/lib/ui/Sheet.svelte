@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import IconButton from './IconButton.svelte';
   import { sheetOverlay } from './overlay';
@@ -151,7 +152,7 @@
         {#if swipeToClose}<div class="ui-sheet__handle" aria-hidden="true"></div>{/if}
         <div class="ui-sheet__title-row">
           <h2 class="ui-sheet__title" id={titleId}>{title}</h2>
-          <IconButton icon="cerrar" label="Cerrar" variant="secondary" tooltip="bottom" tooltipAlign="end" onclick={close} />
+          <IconButton icon="cerrar" label={t('comun.cerrar')} variant="secondary" tooltip="bottom" tooltipAlign="end" onclick={close} />
         </div>
         {#if description}<p class="ui-sheet__description" id={descriptionId}>{description}</p>{/if}
         {#if header}<div class="ui-sheet__extra">{@render header()}</div>{/if}

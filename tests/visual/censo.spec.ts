@@ -483,7 +483,7 @@ add('estudio-editor-guardado-D', 'D', STUDIO, {
     await openEditor(page);
     await page.getByLabel('Título').fill('Killing Mariposas (edición)');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await page.waitForSelector('.editor__feedback--error');
+    await page.waitForSelector('.editor__feedback');
     await settle(page);
   }
 });

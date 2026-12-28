@@ -1,6 +1,7 @@
 // U19 (G2): un solo flujo para crear. Sugerir es la entrada de todos los roles; lo que cambia por
 // rol es el envío y la pantalla final. Lógica pura: los RPC y los permisos son del servidor.
 
+import { t } from '../i18n/index.ts';
 import { normalizeSearch } from '../ui/combobox.ts';
 import type { SourceDuplicate } from './contributionContract.ts';
 import { STUDIO_BASE, studioReleaseHref } from './studio.ts';
@@ -67,14 +68,14 @@ export function compareNames(name: string, candidates: readonly string[], limit 
 
 /** El botón del último paso dice lo que hace en cada rol. */
 export function submitLabel(role: SuggestRole | ''): string {
-  return role === 'admin' ? 'Crear borrador' : 'Enviar a revisión';
+  return role === 'admin' ? t('sugerir.crearBorrador') : t('sugerir.enviarARevision');
 }
 
 /** Lo que pasa al enviar, en el último paso. */
 export function submitLead(role: SuggestRole | ''): string {
   return role === 'admin'
-    ? 'Revisa los datos. Se crea un borrador en el catálogo, con su historial; lo publicas desde el Estudio.'
-    : 'Revisa la propuesta antes de enviarla. El equipo la revisa y ninguna propuesta se publica automáticamente.';
+    ? t('sugerir.revisaLosDatosSeCreaUn')
+    : t('sugerir.revisaLaPropuestaAntesDeEnviarla');
 }
 
 export type DoneAction = { label: string; href?: string; restart?: true; variant: 'primary' | 'secondary' | 'ghost' };
@@ -83,30 +84,28 @@ export type DoneAction = { label: string; href?: string; restart?: true; variant
 export function doneScreen(role: SuggestRole | '', draftHref: string | null): { title: string; text: string; actions: DoneAction[] } {
   if (role === 'admin') {
     return {
-      title: 'Borrador creado',
-      text: 'El lanzamiento quedó como borrador en el catálogo, con su entrada en el historial. Nadie lo ve hasta que lo publiques.',
+      title: t('sugerir.borradorCreado'),
+      text: t('sugerir.elLanzamientoQuedoComoBorradorEn'),
       actions: [
-        ...(draftHref ? [{ label: 'Abrir el borrador', href: draftHref, variant: 'primary' as const }] : []),
-        { label: 'Ir al Estudio', href: STUDIO_BASE, variant: 'secondary' },
-        { label: 'Añadir otro', restart: true, variant: 'ghost' }
+        ...(draftHref ? [{ label: t('sugerir.abrirElBorrador'), href: draftHref, variant: 'primary' as const }] : []),
+        { label: t('sugerir.irAlEstudio'), href: STUDIO_BASE, variant: 'secondary' },
+        { label: t('sugerir.anadirOtro'), restart: true, variant: 'ghost' }
       ]
     };
   }
   return {
-    title: 'Propuesta enviada',
+    title: t('sugerir.propuestaEnviada'),
     text: role === 'colaborador'
-      ? 'Tu propuesta quedó en la cola de colaboración. Admin la revisa antes de publicarla.'
-      : 'Tu propuesta quedó pendiente de revisión. Puedes consultar su estado en Mis aportes.',
+      ? t('sugerir.tuPropuestaQuedoEnLaCola')
+      : t('sugerir.tuPropuestaQuedoPendienteDeRevision'),
     actions: [
       role === 'colaborador'
-        ? { label: 'Ir al Estudio', href: STUDIO_BASE, variant: 'secondary' }
-        : { label: 'Ver mis aportes', href: '/mis-aportes', variant: 'secondary' },
-      { label: 'Sugerir otro', restart: true, variant: 'ghost' }
+        ? { label: t('sugerir.irAlEstudio'), href: STUDIO_BASE, variant: 'secondary' }
+        : { label: t('sugerir.verMisAportes'), href: '/mis-aportes', variant: 'secondary' },
+      { label: t('sugerir.sugerirOtro'), restart: true, variant: 'ghost' }
     ]
   };
 }
-
-const RELEASE_STATES: Record<string, string> = { draft: 'como borrador', archived: 'archivado' };
 
 /**
  * Aviso de duplicado al detectar la fuente. Solo usa lo que devuelve check_source_duplicate, que ya
@@ -119,13 +118,16 @@ export function duplicateNotice(
   if (duplicate?.match !== 'catalog' && duplicate?.match !== 'queue') return null;
   if (duplicate.match === 'catalog') {
     if (duplicate.state === 'published' && duplicate.release_slug) {
-      return { text: 'Este enlace ya está en el catálogo.', link: { label: 'Ver la ficha', href: `/lanzamiento/${duplicate.release_slug}` } };
+      return { text: t('sugerir.esteEnlaceYaEstaEnEl'), link: { label: t('sugerir.verLaFicha'), href: `/lanzamiento/${duplicate.release_slug}` } };
     }
-    const state = RELEASE_STATES[duplicate.state ?? ''];
     return {
-      text: `Este enlace ya está en el catálogo${state ? `, ${state}` : ''}.`,
+      text: duplicate.state === 'draft'
+        ? t('sugerir.enCatalogoBorrador')
+        : duplicate.state === 'archived'
+          ? t('sugerir.enCatalogoArchivado')
+          : t('sugerir.esteEnlaceYaEstaEnEl'),
       link: duplicate.release_id
-        ? { label: 'Abrir en el Estudio', href: studioReleaseHref(duplicate.release_id) }
+        ? { label: t('sugerir.abrirEnElEstudio'), href: studioReleaseHref(duplicate.release_id) }
         : null
     };
   }
@@ -133,19 +135,19 @@ export function duplicateNotice(
   if (id && id === context.draftId) return null;
   if (context.role === 'admin') {
     return {
-      text: 'Ya hay una propuesta con este enlace en la cola.',
-      link: id ? { label: 'Ver la propuesta', href: `${STUDIO_BASE}/propuestas?propuesta=${encodeURIComponent(id)}` } : null
+      text: t('sugerir.yaHayUnaPropuestaConEste'),
+      link: id ? { label: t('sugerir.verLaPropuesta'), href: `${STUDIO_BASE}/propuestas?propuesta=${encodeURIComponent(id)}` } : null
     };
   }
   if (id && (duplicate.state === 'draft' || duplicate.state === 'changes_requested')) {
     return {
-      text: duplicate.state === 'draft' ? 'Ya tienes un borrador con este enlace.' : 'Ya enviaste este enlace y el equipo te pidió cambios.',
-      link: { label: duplicate.state === 'draft' ? 'Retomar el borrador' : 'Revisar la propuesta', href: `/sugerir?draft=${encodeURIComponent(id)}` }
+      text: duplicate.state === 'draft' ? t('sugerir.yaTienesUnBorradorConEste') : t('sugerir.yaEnviasteEsteEnlaceYEl'),
+      link: { label: duplicate.state === 'draft' ? t('sugerir.retomarElBorrador') : t('sugerir.revisarLaPropuesta'), href: `/sugerir?draft=${encodeURIComponent(id)}` }
     };
   }
-  if (id) return { text: 'Ya enviaste una propuesta con este enlace.', link: { label: 'Ver mis aportes', href: '/mis-aportes' } };
+  if (id) return { text: t('sugerir.yaEnviasteUnaPropuestaConEste'), link: { label: t('sugerir.verMisAportes'), href: '/mis-aportes' } };
   return {
-    text: 'Alguien ya propuso este enlace y está en revisión.',
-    link: context.role === 'colaborador' ? { label: 'Ir a Propuestas', href: `${STUDIO_BASE}/propuestas` } : null
+    text: t('sugerir.alguienYaPropusoEsteEnlaceY'),
+    link: context.role === 'colaborador' ? { label: t('sugerir.irAPropuestas'), href: `${STUDIO_BASE}/propuestas` } : null
   };
 }

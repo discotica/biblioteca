@@ -10,6 +10,7 @@
  * `social_bandcamp` y la forma en `social_bandcamp_kind`. Como un nombre suelto
  * no dice cuál de las dos es, para Bandcamp se pide el enlace.
  */
+import { t } from '../i18n/index.ts';
 
 export const SOCIAL_NETWORKS = ['bandcamp', 'soundcloud', 'instagram', 'x', 'facebook'] as const;
 export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
@@ -44,14 +45,14 @@ const BANDCAMP_FORMATS: Record<BandcampKind, HandleFormat & { url: (handle: stri
     pattern: /^[a-z0-9_-]+$/,
     minLength: 1,
     maxLength: 64,
-    hint: 'letras, números, guiones y guiones bajos',
+    get hint() { return t('cuenta.letrasNumerosGuionesYGuionesBajos'); },
     url: (handle) => `https://bandcamp.com/${handle}`
   },
   artist: {
     pattern: /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/,
     minLength: 1,
     maxLength: 63,
-    hint: 'letras, números y guiones, sin guion al inicio ni al final',
+    get hint() { return t('cuenta.letrasNumerosYGuionesSinGuion'); },
     url: (handle) => `https://${handle}.bandcamp.com`
   }
 };
@@ -65,7 +66,7 @@ const NETWORKS: Record<SocialNetwork, NetworkRule> = {
     pattern: /^[a-z0-9_-]+$/,
     minLength: 3,
     maxLength: 25,
-    hint: 'de 3 a 25 letras, números, guiones o guiones bajos',
+    get hint() { return t('cuenta.de3A25LetrasNumeros'); },
     url: (handle) => `https://soundcloud.com/${handle}`
   },
   instagram: {
@@ -74,7 +75,7 @@ const NETWORKS: Record<SocialNetwork, NetworkRule> = {
     pattern: /^[a-z0-9_]+(\.[a-z0-9_]+)*$/,
     minLength: 1,
     maxLength: 30,
-    hint: 'hasta 30 letras, números, puntos o guiones bajos, sin punto al inicio, al final ni dos seguidos',
+    get hint() { return t('cuenta.hasta30LetrasNumerosPuntosO'); },
     url: (handle) => `https://www.instagram.com/${handle}/`
   },
   x: {
@@ -83,7 +84,7 @@ const NETWORKS: Record<SocialNetwork, NetworkRule> = {
     pattern: /^[a-z0-9_]+$/,
     minLength: 1,
     maxLength: 15,
-    hint: 'hasta 15 letras, números o guiones bajos',
+    get hint() { return t('cuenta.hasta15LetrasNumerosOGuiones'); },
     url: (handle) => `https://x.com/${handle}`
   },
   facebook: {
@@ -92,7 +93,7 @@ const NETWORKS: Record<SocialNetwork, NetworkRule> = {
     pattern: /^[a-z0-9]+(\.[a-z0-9]+)*$/,
     minLength: 5,
     maxLength: 50,
-    hint: 'de 5 a 50 letras, números o puntos',
+    get hint() { return t('cuenta.de5A50LetrasNumeros'); },
     url: (handle) => `https://www.facebook.com/${handle}`
   }
 };
@@ -150,7 +151,7 @@ function handleFromUrl(network: Exclude<SocialNetwork, 'bandcamp'>, value: strin
 function normalizeBandcamp(raw: string): SocialHandleResult {
   const askForLink = {
     ok: false as const,
-    error: 'Pega el enlace a tu Bandcamp: tu página de artista (artista.bandcamp.com) o de fan (bandcamp.com/usuario).'
+    error: t('cuenta.pegaElEnlaceATuBandcamp')
   };
   const url = /^https?:\/\//i.test(raw) || /^[a-z0-9.-]*bandcamp\.com(\/|$)/i.test(raw) ? parseUrl(raw) : null;
   if (!url) return askForLink;
@@ -173,7 +174,7 @@ function normalizeBandcamp(raw: string): SocialHandleResult {
 
   const format = BANDCAMP_FORMATS[kind];
   if (!matchesFormat(format, handle) || (kind === 'artist' && handle === 'www')) {
-    return { ok: false, error: `El enlace de Bandcamp no es válido: usa ${format.hint}.` };
+    return { ok: false, error: t('cuenta.bandcampNoValido', { formato: format.hint }) };
   }
   return { ok: true, handle, bandcampKind: kind };
 }
@@ -193,11 +194,11 @@ export function normalizeSocialHandle(network: SocialNetwork, input: string | nu
   const rule = NETWORKS[network];
   const fromUrl = handleFromUrl(network, raw);
   if (fromUrl === null) {
-    return { ok: false, error: `Escribe solo tu usuario de ${rule.label}, o pega el enlace a tu perfil.` };
+    return { ok: false, error: t('cuenta.escribeSoloTuUsuario', { red: rule.label }) };
   }
   const handle = (fromUrl ?? raw).replace(/^@/, '').toLowerCase();
   if (!matchesFormat(rule, handle)) {
-    return { ok: false, error: `El usuario de ${rule.label} no es válido: usa ${rule.hint}.` };
+    return { ok: false, error: t('cuenta.usuarioDeRedNoValido', { red: rule.label, formato: rule.hint }) };
   }
   return { ok: true, handle };
 }

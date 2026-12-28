@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { sourceProviderFor } from '$lib/stores/contributionsStore';
   import IconButton from './IconButton.svelte';
   import type { ButtonSize } from './Button.svelte';
@@ -37,7 +38,7 @@
     value && value.toLowerCase() in SOURCE_PROVIDER_NAMES ? (value.toLowerCase() as SourceProvider) : null;
 
   const detected = $derived(known(provider) ?? sourceProviderFor(href));
-  const name = $derived(label ?? (detected ? `Abrir en ${SOURCE_PROVIDER_NAMES[detected]}` : 'Abrir la fuente'));
+  const name = $derived(label ?? (detected ? t('comun.abrirEn', { fuente: SOURCE_PROVIDER_NAMES[detected] }) : t('ui.abrirLaFuente')));
 </script>
 
 <!-- Botón de fuente (U20, tablero 4b del lienzo): el glifo del proveedor o una

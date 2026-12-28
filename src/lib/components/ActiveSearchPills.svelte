@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Filtros activos (U10). Una banda horizontal desplazable con chips
   // compactos: en móvil y en la hoja siempre; en desktop las chips pasan a
   // varias líneas si no caben. Sustituye la fila medida con "+N" de E15.
@@ -20,7 +21,7 @@
   export let pills: SearchPill[] = [];
   /** responsive: banda bajo 768 y varias líneas desde 768 · band: siempre banda. */
   export let layout: 'responsive' | 'band' = 'responsive';
-  export let label = 'Filtros activos';
+  export let label = t('catalogo.filtrosActivos');
   /** Desde 768, en varias líneas: al inicio, centradas o al final (en la fila del buscador, U29). */
   export let align: 'start' | 'center' | 'end' = 'start';
   /**
@@ -106,14 +107,14 @@
           bind:this={masBoton}
           aria-expanded={masAbierto}
           aria-controls={masId}
-          aria-label={`${resto.length} más, filtros activos`}
+          aria-label={t('catalogo.masFiltrosActivosN', { n: resto.length })}
           on:click={() => (masAbierto = !masAbierto)}
         >
-          <span>{resto.length} más</span>
+          <span>{t('comun.nMas', { n: resto.length })}</span>
           <Icon name={masAbierto ? 'chevron-arriba' : 'chevron-abajo'} size="sm" />
         </button>
         {#if masAbierto}
-          <div class="pills__mas-panel" id={masId} role="group" aria-label="Más filtros activos">
+          <div class="pills__mas-panel" id={masId} role="group" aria-label={t('catalogo.masFiltrosActivos')}>
             {#each resto as pill (pill.id)}
               <Chip
                 kind="filter"

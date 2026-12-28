@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Radar de la fila: solo la silueta, sin ejes ni letras. A este tamaño no se
   // leen valores; sirve para comparar formas de una fila a otra. Los trazos miden
   // 1 px sea cual sea el tamaño (non-scaling-stroke). Sin radar no dibuja nada.
@@ -22,7 +23,7 @@
 </script>
 
 {#if summary}
-  <svg class="radar-fila" viewBox="0 0 40 40" role="img" aria-label={`Radar: ${summary}`}>
+  <svg class="radar-fila" viewBox="0 0 40 40" role="img" aria-label={t('ficha.radarResumen', { resumen: summary })}>
     <polygon class="radar-fila__marco" points={outline} />
     <polygon class="radar-fila__forma" points={shape} />
   </svg>

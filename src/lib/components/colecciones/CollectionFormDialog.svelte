@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Crear o editar una colección (U14). Sustituye a CreateCrateModal: usa Dialog
   // y los campos del sistema, sin mayúsculas ni segmentado propio (hallazgo del
   // censo). Editar no cambia el slug, así que los enlaces compartidos siguen valiendo.
@@ -45,7 +46,7 @@
     saveError = '';
     const trimmed = name.trim();
     if (!trimmed) {
-      nameError = 'Ponle un nombre a la colección.';
+      nameError = t('colecciones.ponleUnNombreALaColeccion');
       await tick();
       nameInput?.focus();
       return;
@@ -60,7 +61,7 @@
     }
     saving = false;
     if (!saved) {
-      saveError = editing ? 'No pudimos guardar los cambios. Vuelve a intentarlo.' : 'No pudimos crear la colección. Vuelve a intentarlo.';
+      saveError = editing ? t('comun.noPudimosGuardarLosCambiosVuelve') : t('colecciones.noPudimosCrearLaColeccionVuelve');
       return;
     }
     open = false;
@@ -69,30 +70,30 @@
   }
 </script>
 
-<Dialog bind:open title={editing ? 'Editar colección' : 'Nueva colección'} size="sm" {onclose} initialFocus="input[name='collection-name']">
+<Dialog bind:open title={editing ? t('colecciones.editarColeccion') : t('comun.nuevaColeccion')} size="sm" {onclose} initialFocus="input[name='collection-name']">
   <form id="collection-form" class="collection-form" onsubmit={submit} novalidate>
     <Field
-      label="Nombre"
+      label={t('colecciones.nombre')}
       name="collection-name"
       maxlength={120}
       required
-      placeholder="Ej.: Cumbia ácida 2024"
+      placeholder={t('colecciones.ejCumbiaAcida2024')}
       bind:value={name}
       bind:element={nameInput}
       error={nameError}
     />
-    <Textarea label="Descripción" name="collection-description" optional rows={3} maxlength={400} placeholder="¿Qué tiene esta colección?" bind:value={description} />
+    <Textarea label={t('comun.descripcion')} name="collection-description" optional rows={3} maxlength={400} placeholder={t('colecciones.queTieneEstaColeccion')} bind:value={description} />
     <Checkbox
       variant="switch"
       name="collection-public"
       bind:checked={isPublic}
-      hint={isPublic ? 'Aparece en tu perfil y cualquiera con el enlace puede verla.' : 'Solo tú puedes verla.'}
-    >Colección pública</Checkbox>
+      hint={isPublic ? t('colecciones.apareceEnTuPerfilYCualquiera') : t('colecciones.soloTuPuedesVerla')}
+    >{t('colecciones.coleccionPublica')}</Checkbox>
     {#if saveError}<Notice tone="error">{saveError}</Notice>{/if}
   </form>
   {#snippet footer()}
-    <Button variant="secondary" onclick={() => { open = false; onclose?.(); }}>Cancelar</Button>
-    <Button type="submit" form="collection-form" loading={saving}>{editing ? 'Guardar cambios' : 'Crear colección'}</Button>
+    <Button variant="secondary" onclick={() => { open = false; onclose?.(); }}>{t('colecciones.cancelar')}</Button>
+    <Button type="submit" form="collection-form" loading={saving}>{editing ? t('comun.guardarCambios') : t('colecciones.crearColeccion')}</Button>
   {/snippet}
 </Dialog>
 

@@ -1,5 +1,6 @@
 // Derivaciones y transiciones del SearchState que usa el inicio. Puras: la
 // página decide cuándo aplicarlas y cuándo navegar.
+import { nombreGenero, nombrePais, nombreTipo, num, t } from '../i18n/index.ts';
 import { RADAR_AXES, type RadarVector, type SearchOrder, type SearchTerm } from './searchMatching.ts';
 import { createSearchState, entityDisplayName, hasActiveRadar, hasSearchCriteria, type SearchState } from './searchState.ts';
 
@@ -62,15 +63,15 @@ export function searchFilterValues(state: SearchState): SearchFilterValues {
 export function activeSearchPills(state: SearchState): SearchPill[] {
   const filters = searchFilterValues(state);
   return [
-    ...filters.pais.map((value): SearchPill => ({ id: `country:${value}`, label: value, removeLabel: `Quitar país ${value}`, kind: 'country', value })),
-    ...filters.genero.map((value): SearchPill => ({ id: `genre:${value}`, label: value, removeLabel: `Quitar género ${value}`, kind: 'genre', value })),
+    ...filters.pais.map((value): SearchPill => ({ id: `country:${value}`, label: nombrePais(value), removeLabel: t('catalogo.quitarPais', { nombre: nombrePais(value) }), kind: 'country', value })),
+    ...filters.genero.map((value): SearchPill => ({ id: `genre:${value}`, label: nombreGenero(value), removeLabel: t('catalogo.quitarGenero', { nombre: nombreGenero(value) }), kind: 'genre', value })),
     ...filters.texto.map((value, index): SearchPill => {
       const label = typeof value === 'string' ? value : entityDisplayName(value);
-      return { id: `text:${index}:${label}`, label: `"${label}"`, removeLabel: `Quitar ${label}`, kind: 'text', value };
+      return { id: `text:${index}:${label}`, label: `"${label}"`, removeLabel: t('ui.quitar', { nombre: label }), kind: 'text', value };
     }),
-    ...(filters.año ? [{ id: `year:${filters.año}`, label: filters.año, removeLabel: `Quitar año ${filters.año}`, kind: 'year' } as SearchPill] : []),
-    ...(filters.type ? [{ id: `type:${filters.type}`, label: filters.type, removeLabel: `Quitar tipo ${filters.type}`, kind: 'type' } as SearchPill] : []),
-    ...(radarIsActive(filters.radar) ? [{ id: 'radar', label: 'Radar', removeLabel: 'Quitar Radar', kind: 'radar' } as SearchPill] : [])
+    ...(filters.año ? [{ id: `year:${filters.año}`, label: filters.año, removeLabel: t('catalogo.quitarAno', { ano: filters.año }), kind: 'year' } as SearchPill] : []),
+    ...(filters.type ? [{ id: `type:${filters.type}`, label: nombreTipo(filters.type), removeLabel: t('catalogo.quitarTipo', { nombre: nombreTipo(filters.type) }), kind: 'type' } as SearchPill] : []),
+    ...(radarIsActive(filters.radar) ? [{ id: 'radar', label: t('comun.radar'), removeLabel: t('catalogo.quitarRadar'), kind: 'radar' } as SearchPill] : [])
   ];
 }
 
@@ -86,12 +87,12 @@ export function countActiveFilters(state: SearchState): number {
 /** Órdenes válidos para el estado: fechas sin criterios; coincidencia (y Radar si está activo) con criterios. */
 export function availableOrders(state: SearchState): SearchOrderOption[] {
   const dates: SearchOrderOption[] = [
-    { value: 'fecha-desc', label: 'Más reciente' },
-    { value: 'fecha-asc', label: 'Más antiguo' }
+    { value: 'fecha-desc', label: t('ficha.masReciente') },
+    { value: 'fecha-asc', label: t('ficha.masAntiguo') }
   ];
   if (!hasSearchCriteria(state)) return dates;
-  const relevance: SearchOrderOption[] = [{ value: 'match', label: 'Mejor coincidencia' }];
-  return hasActiveRadar(state) ? [...relevance, { value: 'radar', label: 'Radar' }, ...dates] : [...relevance, ...dates];
+  const relevance: SearchOrderOption[] = [{ value: 'match', label: t('catalogo.mejorCoincidencia') }];
+  return hasActiveRadar(state) ? [...relevance, { value: 'radar', label: t('comun.radar') }, ...dates] : [...relevance, ...dates];
 }
 
 export function withFilterForm(state: SearchState, form: SearchFilterForm): SearchState {
@@ -159,8 +160,6 @@ export function pageSlice<T>(items: readonly T[], page: number): T[] {
   return items.slice((page - 1) * RELEASES_PER_PAGE, page * RELEASES_PER_PAGE);
 }
 
-const countFormatter = new Intl.NumberFormat('es-CO');
-
 /**
  * Contador de la barra de resultados: "13–24 de 2.790 lanzamientos" con varias
  * páginas, "5 lanzamientos" con una, vacío sin resultados. Lo usan el inicio,
@@ -168,10 +167,13 @@ const countFormatter = new Intl.NumberFormat('es-CO');
  */
 export function resultsSummary(page: number, totalPages: number, count: number): string {
   if (!count) return '';
-  const n = (value: number) => countFormatter.format(value);
-  const noun = count === 1 ? 'lanzamiento' : 'lanzamientos';
-  if (totalPages <= 1) return `${n(count)} ${noun}`;
-  return `${n((page - 1) * RELEASES_PER_PAGE + 1)}–${n(Math.min(page * RELEASES_PER_PAGE, count))} de ${n(count)} ${noun}`;
+  if (totalPages <= 1) return t('catalogo.total', { n: count, total: num(count) });
+  return t('catalogo.rango', {
+    n: count,
+    desde: num((page - 1) * RELEASES_PER_PAGE + 1),
+    hasta: num(Math.min(page * RELEASES_PER_PAGE, count)),
+    total: num(count)
+  });
 }
 
 /** Texto de la región aria-live de resultados. */
@@ -185,10 +187,10 @@ export function describeResults(input: {
   exactOnPage: number;
   approximateOnPage: number;
 }): string {
-  if (input.loading) return 'Cargando lanzamientos.';
-  if (input.error) return 'No pudimos cargar los lanzamientos.';
-  if (!input.total) return 'No encontramos lanzamientos con estos filtros.';
-  if (input.onlyApproximate) return `${input.approximateTotal} resultados aproximados.`;
-  if (input.mixedGroups && input.approximateOnPage) return `${input.exactOnPage} resultados exactos y ${input.approximateOnPage} aproximados en esta página.`;
-  return `${input.total} lanzamientos.`;
+  if (input.loading) return t('catalogo.cargandoLanzamientos');
+  if (input.error) return t('catalogo.noPudimosCargarLosLanzamientos');
+  if (!input.total) return t('catalogo.noEncontramosLanzamientosConEstosFiltros');
+  if (input.onlyApproximate) return t('catalogo.nAproximados', { n: input.approximateTotal });
+  if (input.mixedGroups && input.approximateOnPage) return t('catalogo.exactosYAproximados', { exactos: input.exactOnPage, aproximados: input.approximateOnPage });
+  return t('catalogo.nLanzamientosPunto', { n: input.total });
 }

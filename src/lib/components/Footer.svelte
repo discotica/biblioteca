@@ -1,8 +1,12 @@
+<script lang="ts">
+  import { t } from '$lib/i18n';
+</script>
+
 <footer class="site-footer">
   <div class="accent-rule" aria-hidden="true"></div>
 
   <div class="l-container l-container--wide inner">
-    <nav class="footer-links" aria-label="Links">
+    <nav class="footer-links" aria-label={t('armazon.links')}>
       <a href="https://instagram.com/discotica_" target="_blank" rel="noopener noreferrer">
         <img src="/img/insta.svg" alt="" aria-hidden="true" />
         Instagram
@@ -13,7 +17,7 @@
       </a>
       <a href="/manual">
         <img src="/img/manual.svg" alt="" aria-hidden="true" />
-        Manual
+        {t('armazon.manual')}
       </a>
       <a href="https://www.discotica.com" target="_blank" rel="noopener noreferrer">
         <img src="/img/us.svg" alt="" aria-hidden="true" />
@@ -21,7 +25,7 @@
       </a>
     </nav>
 
-    <p class="claim">Una biblioteca para pies y cabeza — Orgullo sudaca</p>
+    <p class="claim">{t('armazon.unaBibliotecaParaPiesYCabeza')}</p>
     <p class="copy">&copy; {new Date().getFullYear()} Discótica</p>
   </div>
 </footer>

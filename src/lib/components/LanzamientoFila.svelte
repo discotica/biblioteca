@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombreSello, nombreTipo, t } from '$lib/i18n';
   // Fila del modo lista: las piezas de la tarjeta repartidas en columnas.
   //
   // Se compone por el ancho de la propia fila, no de la ventana (en una colección
@@ -49,7 +50,7 @@
         <CreditLine release={lanzamiento} hrefFor={artistHref(search)} />
       </div>
       <h3 class="fila__titulo">
-        <a class="fila__titulo-enlace" {href} title={datos.title} aria-label={`Abrir ${datos.title || 'lanzamiento'}`} onclick={onOpenClick}><span class="fila__titulo-texto">{datos.title}</span></a>
+        <a class="fila__titulo-enlace" {href} title={datos.title} aria-label={t('ficha.abrir', { titulo: datos.title || t('ficha.lanzamientoMin') })} onclick={onOpenClick}><span class="fila__titulo-texto">{datos.title}</span></a>
       </h3>
       <DatosLanzamiento class="fila__datos" year={datos.year} country={datos.country} label={datos.label} {search} />
     </div>
@@ -57,11 +58,11 @@
     <div class="fila__celda fila__celda--generos"><FiltrosLanzamiento kind="genero" values={datos.genres} more={datos.moreGenres} {search} /></div>
     <div class="fila__celda"><FiltrosLanzamiento kind="pais" values={datos.countries} {search} /></div>
     <div class="fila__celda">
-      {#if datos.label}<a class="fila__sello" href={labelHref(datos.label, search)} title={datos.label}><span class="fila__sello-texto">{datos.label}</span></a>{/if}
+      {#if datos.label}<a class="fila__sello" href={labelHref(datos.label, search)} title={nombreSello(datos.label)}><span class="fila__sello-texto">{nombreSello(datos.label)}</span></a>{/if}
     </div>
     <div class="fila__celda fila__celda--fecha">
       <span class="fila__fecha">{datos.date}</span><span class="fila__ano">{datos.year}</span>
-      <span>{datos.type}</span>
+      <span>{nombreTipo(datos.type)}</span>
     </div>
     <div class="fila__celda fila__celda--radar"><RadarFila radar={datos.radar} /></div>
 

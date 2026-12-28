@@ -1,3 +1,4 @@
+import { region } from '../i18n/index.ts';
 import type { Release, ReleaseDateValue } from './releases';
 
 export type ReleasePlayerProvider = 'bandcamp' | 'soundcloud' | 'spotify';
@@ -10,12 +11,12 @@ export interface ReleasePlayerConfig {
   allow: string;
 }
 
-const ES_CO_DATE = new Intl.DateTimeFormat('es-CO', {
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC'
-});
+};
 
 function externalUrl(value: string): URL | null {
   try {
@@ -31,10 +32,10 @@ function isHost(url: URL, host: string) {
 }
 
 /** Presentación única de fecha para las dos superficies de ficha. */
-export function formatReleaseDateEsCo(value: ReleaseDateValue): string {
+export function formatReleaseDate(value: ReleaseDateValue): string {
   if (!value.iso) return value.display;
   const [year, month, day] = value.iso.split('-').map(Number);
-  return ES_CO_DATE.format(new Date(Date.UTC(year, month - 1, day)));
+  return new Intl.DateTimeFormat(region(), DATE_FORMAT).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 /** URL pública estable: nunca comparte el alias con el que se abrió la ficha. */

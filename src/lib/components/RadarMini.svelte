@@ -1,4 +1,5 @@
 <script>
+  import { RADAR_LABELS } from '$lib/domain/contributionContract';
   export let valores = {
     experimental: 0,
     denso: 0,
@@ -8,7 +9,7 @@
   };
 
   const categorias = ['experimental', 'denso', 'sintetico', 'bailable', 'rapido'];
-  const LABELS     = ['EXPERIMENTAL', 'DENSO', 'SINTÉTICO', 'BAILABLE', 'RÁPIDO'];
+  const LABELS     = categorias.map((eje) => RADAR_LABELS[eje].toUpperCase());
 
   const radioMax = 50;
   const center   = { x: 60, y: 65 };

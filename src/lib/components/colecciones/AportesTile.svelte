@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Mis aportes en el perfil propio (U31, tableros F y K). No es una colección:
   // es un tile fijado (borde verde y pin) que abre /mis-aportes. Solo lo ve su
   // dueño (D2). El mosaico son las portadas de los aportes aceptados; sin
@@ -24,10 +25,10 @@
     {:else}
       <div class="aportes-tile__vacio" aria-hidden="true"></div>
     {/if}
-    <span class="aportes-tile__pin" role="img" aria-label="Fijada"><Icon name="pin" size="sm" /></span>
+    <span class="aportes-tile__pin" role="img" aria-label={t('aportes.fijada')}><Icon name="pin" size="sm" /></span>
   </div>
   <div class="aportes-tile__text">
-    <h3 class="aportes-tile__name"><a class="aportes-tile__link" {href}>Mis aportes</a></h3>
+    <h3 class="aportes-tile__name"><a class="aportes-tile__link" {href}>{t('aportes.misAportes')}</a></h3>
     <p class="aportes-tile__meta">{meta}</p>
   </div>
 </article>

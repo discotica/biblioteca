@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombrePais, nombreSello } from '$lib/i18n';
   // Año · país · sello en una línea (U8). El país filtra el catálogo y el sello
   // lleva a su página. Siempre una línea: el sello cede ancho y se trunca.
   // El área táctil de los dos enlaces llega a 44 px sin cambiar la línea (U18 H3).
@@ -31,9 +32,9 @@
   <p class="datos {className}">
     {#if year}<span class="datos__ano">{year}</span>{/if}
     {#if year && country}{@render sep()}{/if}
-    {#if country}<a class="datos__pais" href={countryHref} title={country} onclick={onCountryClick}><span class="datos__texto">{country}</span></a>{/if}
+    {#if country}<a class="datos__pais" href={countryHref} title={nombrePais(country)} onclick={onCountryClick}><span class="datos__texto">{nombrePais(country)}</span></a>{/if}
     {#if (year || country) && label}{@render sep()}{/if}
-    {#if label}<a class="datos__sello" href={labelHref(label, search)} title={label}><span class="datos__texto">{label}</span></a>{/if}
+    {#if label}<a class="datos__sello" href={labelHref(label, search)} title={nombreSello(label)}><span class="datos__texto">{nombreSello(label)}</span></a>{/if}
   </p>
 {:else}
   <p class="datos {className}" aria-hidden="true"></p>

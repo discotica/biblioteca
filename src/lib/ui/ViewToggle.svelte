@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import IconButton from './IconButton.svelte';
   import { readViewPreference, writeViewPreference, type ViewMode } from './viewPreference';
@@ -16,7 +17,7 @@
     class?: string;
   };
 
-  let { value = $bindable('grid'), context, onchange, label = 'Vista', size = 'md', class: className = '' }: Props = $props();
+  let { value = $bindable('grid'), context, onchange, label = t('ui.vista'), size = 'md', class: className = '' }: Props = $props();
 
   // Al montar recupera la preferencia guardada. Para evitar un cambio visible
   // tras el primer pintado, la vista puede leerla antes con readViewPreference.
@@ -41,12 +42,12 @@
      solo botón que alterna; su ícono y su nombre dicen a qué vista lleva, así
      no hay dos íconos casi iguales que leer a 360 px. -->
 <div class="ui-view-toggle ui-view-toggle--{size} {className}" role="group" aria-label={label}>
-  <IconButton class="ui-view-toggle__par" icon="grilla" label="Grilla" {size} pressed={value === 'grid'} onclick={() => select('grid')} />
-  <IconButton class="ui-view-toggle__par" icon="lista" label="Lista" {size} pressed={value === 'list'} tooltipAlign="end" onclick={() => select('list')} />
+  <IconButton class="ui-view-toggle__par" icon="grilla" label={t('ui.grilla')} {size} pressed={value === 'grid'} onclick={() => select('grid')} />
+  <IconButton class="ui-view-toggle__par" icon="lista" label={t('ui.lista')} {size} pressed={value === 'list'} tooltipAlign="end" onclick={() => select('list')} />
   <IconButton
     class="ui-view-toggle__alterna"
     icon={value === 'grid' ? 'lista' : 'grilla'}
-    label={value === 'grid' ? 'Ver como lista' : 'Ver como grilla'}
+    label={value === 'grid' ? t('ui.verComoLista') : t('ui.verComoGrilla')}
     {size}
     tooltipAlign="end"
     onclick={() => select(value === 'grid' ? 'list' : 'grid')}

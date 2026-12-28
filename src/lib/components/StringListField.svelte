@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   export let legend: string;
   export let values: string[] = [''];
   export let required = false;
   export let help = '';
   export let error = '';
-  export let addLabel = 'Añadir';
+  export let addLabel = t('ui.anadir');
   export let placeholder = '';
 
   let inputs: HTMLInputElement[] = [];
@@ -31,12 +32,12 @@
 </script>
 
 <fieldset class:error-state={error} aria-describedby={error ? `${fieldId}-error` : help ? `${fieldId}-help` : undefined}>
-  <legend>{legend}{#if required}<span aria-hidden="true"> *</span><span class="sr-only"> obligatorio</span>{/if}</legend>
+  <legend>{legend}{#if required}<span aria-hidden="true"> *</span><span class="sr-only"> {t('ui.obligatorio')}</span>{/if}</legend>
   {#if help}<p class="help" id={`${fieldId}-help`}>{help}</p>{/if}
   <div class="list">
     {#each values as value, index (index)}
       <div class="row">
-        <label class="sr-only" for={`${fieldId}-${index}`}>{legend}, entrada {index + 1}</label>
+        <label class="sr-only" for={`${fieldId}-${index}`}>{t('ui.entradaN', { lista: legend, numero: index + 1 })}</label>
         <input
           id={`${fieldId}-${index}`}
           bind:this={inputs[index]}
@@ -45,7 +46,7 @@
           {placeholder}
           aria-invalid={error ? 'true' : undefined}
         />
-        <button class="ui-icon-button remove" type="button" on:click={() => remove(index)} aria-label={`Quitar ${legend.toLowerCase()} ${index + 1}`}>×</button>
+        <button class="ui-icon-button remove" type="button" on:click={() => remove(index)} aria-label={t('ui.quitarEntrada', { lista: legend.toLowerCase(), numero: index + 1 })}>×</button>
       </div>
     {/each}
   </div>

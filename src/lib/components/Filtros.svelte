@@ -1,4 +1,5 @@
 <script>
+  import { nombreGenero, nombrePais, nombreTipo, porNombreVisible, t } from '$lib/i18n';
   // U10: sin caja propia (la pone el panel o la hoja) y todos los controles
   // con la altura y el radio del sistema. U10b: solo los controles; el campo
   // de texto es SearchCombobox. Una grilla sin huecos: en el panel,
@@ -22,8 +23,8 @@
   export let layout = 'panel';
   const dispatch = createEventDispatcher();
 
-  $: paisesUnicos = uniqueCountries(lanzamientos);
-  $: generosUnicos = uniqueGenres(lanzamientos);
+  $: paisesUnicos = porNombreVisible(uniqueCountries(lanzamientos), nombrePais);
+  $: generosUnicos = porNombreVisible(uniqueGenres(lanzamientos), nombreGenero);
   $: tiposUnicos = uniqueTypes(lanzamientos);
   $: añosUnicos = uniqueYears(lanzamientos);
 
@@ -58,11 +59,11 @@
   <div class="filtros-grilla filtros-grilla--{layout}">
     <!-- País y Género: nubes de etiquetas plegables -->
     <div class="cloud-campo">
-      <span class="campo-label">País</span>
+      <span class="campo-label">{t('comun.pais')}</span>
       <details class="cloud-dropdown" bind:this={detPais}>
         <summary class="cloud-summary">
           <span class="cloud-text">
-            {#if valores.pais.length > 0}{valores.pais.join(', ')}{:else}Seleccionar{/if}
+            {#if valores.pais.length > 0}{valores.pais.map(nombrePais).join(', ')}{:else}{t('catalogo.seleccionar')}{/if}
           </span>
           {#if valores.pais.length > 0}
             <span class="cloud-count">{valores.pais.length}</span>
@@ -75,10 +76,10 @@
               <button
                 type="button"
                 class="tag"
-                title={pais}
+                title={nombrePais(pais)}
                 class:tag--active={valores.pais.includes(pais)}
                 on:click={() => toggleEnLista('pais', pais)}
-              >{pais}</button>
+              >{nombrePais(pais)}</button>
             {/each}
           </div>
         </div>
@@ -86,11 +87,11 @@
     </div>
 
     <div class="cloud-campo">
-      <span class="campo-label">Género</span>
+      <span class="campo-label">{t('comun.genero')}</span>
       <details class="cloud-dropdown" bind:this={detGenero}>
         <summary class="cloud-summary">
           <span class="cloud-text">
-            {#if valores.genero.length > 0}{valores.genero.join(', ')}{:else}Seleccionar{/if}
+            {#if valores.genero.length > 0}{valores.genero.map(nombreGenero).join(', ')}{:else}{t('catalogo.seleccionar')}{/if}
           </span>
           {#if valores.genero.length > 0}
             <span class="cloud-count">{valores.genero.length}</span>
@@ -103,10 +104,10 @@
               <button
                 type="button"
                 class="tag"
-                title={genero}
+                title={nombreGenero(genero)}
                 class:tag--active={valores.genero.includes(genero)}
                 on:click={() => toggleEnLista('genero', genero)}
-              >{genero}</button>
+              >{nombreGenero(genero)}</button>
             {/each}
           </div>
         </div>
@@ -115,19 +116,19 @@
 
     <!-- Tipo y Año -->
     <div class="campo">
-      <span class="campo-label">Tipo</span>
+      <span class="campo-label">{t('comun.tipo')}</span>
       <details class="dropdown">
-        <summary><span class="campo-valor">{valores.type || 'Seleccionar'}</span><span class="campo-chevron"><Icon name="chevron-abajo" size="sm" /></span></summary>
+        <summary><span class="campo-valor">{nombreTipo(valores.type) || t('catalogo.seleccionar')}</span><span class="campo-chevron"><Icon name="chevron-abajo" size="sm" /></span></summary>
         <ul>
           <li>
             <button type="button" on:click={() => updateCampo('type', '')}>
-              Todos {#if !valores.type}<span class="tick"><Icon name="check" size="em" weight="bold" label="Seleccionado" /></span>{/if}
+              {t('catalogo.todos')} {#if !valores.type}<span class="tick"><Icon name="check" size="em" weight="bold" label={t('catalogo.seleccionado')} /></span>{/if}
             </button>
           </li>
           {#each tiposUnicos as tipo}
             <li>
               <button type="button" on:click={() => updateCampo('type', tipo)}>
-                {tipo}{#if valores.type === tipo} <span class="tick"><Icon name="check" size="em" weight="bold" label="Seleccionado" /></span>{/if}
+                {nombreTipo(tipo)}{#if valores.type === tipo} <span class="tick"><Icon name="check" size="em" weight="bold" label={t('catalogo.seleccionado')} /></span>{/if}
               </button>
             </li>
           {/each}
@@ -136,19 +137,19 @@
     </div>
 
     <div class="campo">
-      <span class="campo-label">Año</span>
+      <span class="campo-label">{t('catalogo.ano')}</span>
       <details class="dropdown">
-        <summary><span class="campo-valor">{valores.año || 'Seleccionar'}</span><span class="campo-chevron"><Icon name="chevron-abajo" size="sm" /></span></summary>
+        <summary><span class="campo-valor">{valores.año || t('catalogo.seleccionar')}</span><span class="campo-chevron"><Icon name="chevron-abajo" size="sm" /></span></summary>
         <ul>
           <li>
             <button type="button" on:click={() => updateCampo('año', '')}>
-              Todos {#if !valores.año}<span class="tick"><Icon name="check" size="em" weight="bold" label="Seleccionado" /></span>{/if}
+              {t('catalogo.todos')} {#if !valores.año}<span class="tick"><Icon name="check" size="em" weight="bold" label={t('catalogo.seleccionado')} /></span>{/if}
             </button>
           </li>
           {#each añosUnicos as año}
             <li>
               <button type="button" on:click={() => updateCampo('año', año)}>
-                {año}{#if String(valores.año) === String(año)} <span class="tick"><Icon name="check" size="em" weight="bold" label="Seleccionado" /></span>{/if}
+                {año}{#if String(valores.año) === String(año)} <span class="tick"><Icon name="check" size="em" weight="bold" label={t('catalogo.seleccionado')} /></span>{/if}
               </button>
             </li>
           {/each}

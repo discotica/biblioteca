@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+  import { t } from '$lib/i18n';
   import { onDestroy, tick, type Snippet } from 'svelte';
   import IconButton from './IconButton.svelte';
   import { edgeScrollSpeed, keyboardTarget, moveItem, previewOffsets, targetIndex, type Slot, type SortableLayout } from './sortable';
@@ -86,21 +87,21 @@
   const offsets = $derived(drag ? previewOffsets(layout, drag.slots, drag.from, drag.to) : null);
 
   function position(index: number) {
-    return `${index + 1} de ${items.length}`;
+    return t('ui.posicionDe', { numero: index + 1, total: items.length });
   }
 
   function commitMove(from: number, to: number, via: 'keyboard' | 'pointer') {
     const moved = items[from];
     const name = itemLabel(moved);
     if (from === to) {
-      if (via === 'keyboard') announcement = `«${name}» ya está en la ${to === 0 ? 'primera' : 'última'} posición.`;
-      else announcement = `«${name}» vuelve a la posición ${position(from)}.`;
+      if (via === 'keyboard') announcement = to === 0 ? t('ui.yaPrimera', { nombre: name }) : t('ui.yaUltima', { nombre: name });
+      else announcement = t('ui.vuelveAPosicion', { nombre: name, posicion: position(from) });
       return;
     }
     const next = moveItem(items, from, to);
     items = next;
     onreorder?.(next, { key: key(moved), from, to });
-    announcement = `«${name}» movido a la posición ${position(to)}.`;
+    announcement = t('ui.movidoAPosicion', { nombre: name, posicion: position(to) });
   }
 
   async function focusHandle(itemKey: string) {
@@ -179,7 +180,7 @@
     };
     scroller = scrollParent(list);
     edgePx = cssPixels(getComputedStyle(list).getPropertyValue('--sortable-edge'));
-    announcement = `Arrastrando «${itemLabel(items[index])}», posición ${position(index)}.`;
+    announcement = t('ui.arrastrando', { nombre: itemLabel(items[index]), posicion: position(index) });
     window.addEventListener('keydown', onWindowKeydown, true);
     scrollFrame = requestAnimationFrame(autoScroll);
   }
@@ -221,7 +222,7 @@
 
   function cancelDrag() {
     if (!drag) return;
-    announcement = `Reordenación cancelada. «${itemLabel(items[drag.from])}» sigue en la posición ${position(drag.from)}.`;
+    announcement = t('ui.reordenCancelado', { nombre: itemLabel(items[drag.from]), posicion: position(drag.from) });
     finish();
   }
 
@@ -306,7 +307,7 @@
       </li>
     {/each}
   </ul>
-  <p class="sr-only" id={helpId}>Arrastra para reordenar, o usa las flechas con el asa enfocada. Inicio y Fin llevan al principio o al final.</p>
+  <p class="sr-only" id={helpId}>{t('ui.arrastraParaReordenarOUsaLas')}</p>
   <div class="sr-only" aria-live="assertive" aria-atomic="true">{announcement}</div>
 </div>
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { summarizeReleaseCredits, VARIOUS_ARTISTS_LABEL, type ArtistCredit, type Release } from '$lib/domain/releases';
+  import { t } from '$lib/i18n';
+  import { summarizeReleaseCredits, variousArtistsLabel, type ArtistCredit, type Release } from '$lib/domain/releases';
   import Menu, { type MenuGroup } from './Menu.svelte';
   import { creditRoleGroups, defaultArtistHref } from './credits';
 
@@ -59,9 +60,9 @@
 {:else if summary.names.length || summary.various}
   <div class="ui-credit-line ui-credit-line--{namesKind} {className}">
     {#if summary.various}
-      <Menu buttonLabel={VARIOUS_ARTISTS_LABEL} label="Créditos del lanzamiento" variant="link" size="sm" align="start" groups={menuGroups} />
+      <Menu buttonLabel={variousArtistsLabel()} label={t('ui.creditosDelLanzamiento')} variant="link" size="sm" align="start" groups={menuGroups} />
     {:else}
-      <span class="sr-only">{namesKind === 'primary' ? 'Artistas principales' : 'Colaboradores'}: </span>
+      <span class="sr-only">{namesKind === 'primary' ? t('comun.artistasPrincipales') : t('comun.colaboradores')}: </span>
       <span class="ui-credit-line__names">
         {#each summary.names as credit, index (`${namesKind}-${creditKey(credit)}`)}
           {@render name(credit)}{#if index < summary.names.length - 1}<span class="ui-credits__sep" aria-hidden="true">,</span>{/if}

@@ -4,6 +4,7 @@
  * los de E09; solo cambia cómo se presentan (filas compactas, una acción como
  * mucho, tres grupos).
  */
+import { t } from '../i18n/index.ts';
 export type ContributionRowStatus =
   | 'draft'
   | 'pending'
@@ -49,20 +50,20 @@ export const CONTRIBUTION_ROW_TONES: Record<ContributionRowStatus, ContributionR
 
 /** La fecha que importa en cada estado, con su verbo. */
 export function contributionRowDate(row: ContributionRowInput): { label: string; value: string } {
-  if (row.status === 'draft') return { label: 'Guardado', value: row.updated_at };
+  if (row.status === 'draft') return { label: t('aportes.guardado'), value: row.updated_at };
   if (row.status === 'pending' || row.status === 'ready_for_admin') {
-    return { label: 'Enviado', value: row.submitted_at ?? row.updated_at };
+    return { label: t('aportes.enviado'), value: row.submitted_at ?? row.updated_at };
   }
-  return { label: 'Revisado', value: row.reviewed_at ?? row.updated_at };
+  return { label: t('aportes.revisado'), value: row.reviewed_at ?? row.updated_at };
 }
 
 export type ContributionRowAction =
-  | { kind: 'resume'; label: 'Editar'; href: string }
-  | { kind: 'fix'; label: 'Corregir'; href: string }
-  | { kind: 'edit'; label: 'Editar'; href: string }
+  | { kind: 'resume'; label: string; href: string }
+  | { kind: 'fix'; label: string; href: string }
+  | { kind: 'edit'; label: string; href: string }
   /** U31: «Editar» a la vista pero desactivado; el equipo ya la tomó. */
-  | { kind: 'locked'; label: 'Editar'; href: string }
-  | { kind: 'view'; label: 'Ver lanzamiento'; href: string };
+  | { kind: 'locked'; label: string; href: string }
+  | { kind: 'view'; label: string; href: string };
 
 /**
  * U19: la propuesta enviada que el equipo ya está revisando (la corrigió, la marcó lista o la
@@ -83,12 +84,12 @@ export function contributionRowAction(
   releaseSlug: string | null | undefined
 ): ContributionRowAction | null {
   const href = `/sugerir?draft=${row.id}`;
-  if (row.status === 'draft') return { kind: 'resume', label: 'Editar', href };
-  if (row.status === 'changes_requested') return { kind: 'fix', label: 'Corregir', href };
-  if (contributionTaken(row)) return { kind: 'locked', label: 'Editar', href };
-  if (row.status === 'pending') return { kind: 'edit', label: 'Editar', href };
+  if (row.status === 'draft') return { kind: 'resume', label: t('comun.editar'), href };
+  if (row.status === 'changes_requested') return { kind: 'fix', label: t('aportes.corregir'), href };
+  if (contributionTaken(row)) return { kind: 'locked', label: t('comun.editar'), href };
+  if (row.status === 'pending') return { kind: 'edit', label: t('comun.editar'), href };
   if (row.status === 'approved' && releaseSlug) {
-    return { kind: 'view', label: 'Ver lanzamiento', href: `/lanzamiento/${encodeURIComponent(releaseSlug)}` };
+    return { kind: 'view', label: t('aportes.verLanzamiento'), href: `/lanzamiento/${encodeURIComponent(releaseSlug)}` };
   }
   return null;
 }
@@ -99,9 +100,9 @@ export type ContributionGroupId = 'por-resolver' | 'en-revision' | 'resueltos';
 
 /** Primero lo que depende de quien aporta, luego lo que espera al equipo y al final lo resuelto. */
 export const CONTRIBUTION_GROUPS: ReadonlyArray<{ id: ContributionGroupId; label: string; statuses: readonly ContributionRowStatus[] }> = [
-  { id: 'por-resolver', label: 'Por resolver', statuses: ['changes_requested', 'draft'] },
-  { id: 'en-revision', label: 'En revisión', statuses: ['pending', 'ready_for_admin'] },
-  { id: 'resueltos', label: 'Resueltos', statuses: ['approved', 'rejected'] }
+  { id: 'por-resolver', get label() { return t('aportes.porResolver'); }, statuses: ['changes_requested', 'draft'] },
+  { id: 'en-revision', get label() { return t('aportes.enRevision'); }, statuses: ['pending', 'ready_for_admin'] },
+  { id: 'resueltos', get label() { return t('aportes.resueltos'); }, statuses: ['approved', 'rejected'] }
 ];
 
 /**
@@ -130,10 +131,8 @@ export function contributionCounts(rows: Pick<ContributionRowInput, 'status'>[])
   };
 }
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-
 /** Fecha corta del tablero N, en la zona del navegador: «5 nov 2026». */
 export function fechaAporte(value: string): string {
   const date = new Date(value);
-  return `${date.getDate()} ${MESES[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${t('aportes.mesesCortos').split(',')[date.getMonth()]} ${date.getFullYear()}`;
 }

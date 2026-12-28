@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Nombres de las columnas del modo lista. Solo se ve cuando la fila tiene
   // columnas (mismos anchos y tokens que LanzamientoFila). Es una ayuda visual:
   // cada fila ya se entiende sola con lector de pantalla.
@@ -6,12 +7,12 @@
 
 <div class="cabecera" aria-hidden="true">
   <div class="cabecera__rejilla">
-    <span class="cabecera__lanzamiento">Lanzamiento</span>
-    <span>Géneros</span>
-    <span>País</span>
-    <span>Sello</span>
-    <span>Fecha</span>
-    <span class="cabecera__radar">Radar</span>
+    <span class="cabecera__lanzamiento">{t('comun.lanzamiento')}</span>
+    <span>{t('comun.generos')}</span>
+    <span>{t('comun.pais')}</span>
+    <span>{t('comun.sello')}</span>
+    <span>{t('comun.fecha')}</span>
+    <span class="cabecera__radar">{t('comun.radar')}</span>
   </div>
 </div>
 

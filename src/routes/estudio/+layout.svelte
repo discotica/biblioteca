@@ -5,6 +5,7 @@
   import { loadProfileRole } from '$lib/stores/profileRole';
   import { loadEditorialQueue } from '$lib/stores/contributionsStore';
   import { loadProblemReports } from '$lib/services/problemReports';
+  import { countOutdatedTranslations } from '$lib/services/adminTranslations';
   import { getCatalogQuickViewCounts, type CatalogQuickViewCounts } from '$lib/services/adminCatalog';
   import { PageLayout, ToolLayout, type ToolSection } from '$lib/layouts';
   import { Button, ErrorState, LoadingIndicator, Notice } from '$lib/ui';
@@ -27,13 +28,21 @@
     editorial: import.meta.env.VITE_EDITORIAL_ENABLED === 'true'
   };
   const enabled = flags.adminCatalog || flags.editorial;
-  const ICONS = { catalogo: 'grilla', propuestas: 'lista', reportes: 'reportar', diccionarios: 'etiqueta' } as const;
+  const ICONS = { catalogo: 'grilla', propuestas: 'lista', reportes: 'reportar', diccionarios: 'etiqueta', traducciones: 'portugues' } as const;
+
+  /** Lo pendiente de cada sección. En Traducciones, solo las desactualizadas. */
+  const COUNTS: Partial<Record<StudioSectionId, () => number | undefined>> = {
+    propuestas: () => proposalCount,
+    reportes: () => reportCount,
+    traducciones: () => translationCount
+  };
 
   let role = $state<string | null>(null);
   let roleError = $state('');
   let quickCounts = $state<Partial<CatalogQuickViewCounts>>({});
   let proposalCount = $state<number | undefined>();
   let reportCount = $state<number | undefined>();
+  let translationCount = $state<number | undefined>();
 
   const userId = $derived($user?.id ?? '');
   const sections = $derived(studioSectionsFor(role ?? '', flags));
@@ -50,7 +59,7 @@
       label: section.label,
       href: section.href,
       icon: ICONS[section.id],
-      count: section.id === 'propuestas' ? proposalCount : section.id === 'reportes' ? reportCount : undefined,
+      count: COUNTS[section.id]?.(),
       items:
         section.id === 'catalogo'
           ? STUDIO_QUICK_VIEWS.map((view) => ({ label: view.label, href: catalogHref(view.value), count: quickCounts[view.value], description: view.description }))
@@ -103,6 +112,11 @@
             : undefined;
         })
         .catch(() => (reportCount = undefined));
+    }
+    if (has('traducciones')) {
+      countOutdatedTranslations()
+        .then((count) => (translationCount = count))
+        .catch(() => (translationCount = undefined));
     }
   }
 

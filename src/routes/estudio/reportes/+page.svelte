@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Reportes del Estudio (U17, U24): bandeja solo para administración. La lista es lo que queda
   // por atender; los resueltos y los descartados salen de ella y se ven con «Ver resueltos», desde
   // donde se pueden reabrir. Un reporte se resuelve con su botón o al guardar el lanzamiento desde
@@ -138,7 +139,10 @@
   let countryNames = $state<DictionaryEntry[]>([]);
   const nameIn = (entries: DictionaryEntry[], id: string | null) => entries.find((entry) => entry.id === id)?.name ?? '—';
 
-  const category = (value: string) => REPORT_CATEGORIES.find((item) => item[0] === value)?.[1] ?? 'Reporte';
+  const category = (value: string) => {
+    const clave = REPORT_CATEGORIES.find((item) => item[0] === value)?.[1];
+    return clave ? t(clave) : 'Reporte';
+  };
   const date = (value: string) => dateFormat.format(new Date(value)).replace(/ de /g, ' ');
   /** La ruta de la página, sin el origen (los reportes antiguos guardaban la URL completa). */
   const route = (value: string) => {

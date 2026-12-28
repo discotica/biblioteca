@@ -117,11 +117,15 @@ test.describe('U7/U28 header', () => {
     await expect(item('Perfil y colecciones')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(item('Editar perfil')).toBeFocused();
+    // La última parada es la fila de idioma, en la opción marcada.
+    const idioma = menu.getByRole('menuitemradio', { name: 'Español' });
     await page.keyboard.press('End');
-    await expect(item('Reportar un problema')).toBeFocused();
+    await expect(idioma).toBeFocused();
     await expect(item('Salir').locator('svg')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
     await expect(item('Perfil y colecciones')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(idioma).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(item('Reportar un problema')).toBeFocused();
     await page.keyboard.press('Home');
@@ -132,7 +136,7 @@ test.describe('U7/U28 header', () => {
 
     // ↑ abre en el último; Tab cierra y devuelve el foco al disparador.
     await page.keyboard.press('ArrowUp');
-    await expect(item('Reportar un problema')).toBeFocused();
+    await expect(idioma).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(menu).toHaveCount(0);
     await expect(trigger).toBeFocused();
@@ -215,7 +219,7 @@ test.describe('U7 roles: header y acceso al Estudio desde el header y el perfil 
     comunidad: [],
     // U15: una entrada por sección del Estudio que ve el rol.
     colaborador: [['Propuestas', '/estudio/propuestas']],
-    admin: [['Catálogo', '/estudio/catalogo'], ['Propuestas', '/estudio/propuestas'], ['Reportes', '/estudio/reportes'], ['Diccionarios', '/estudio/diccionarios']]
+    admin: [['Catálogo', '/estudio/catalogo'], ['Propuestas', '/estudio/propuestas'], ['Reportes', '/estudio/reportes'], ['Diccionarios', '/estudio/diccionarios'], ['Traducciones', '/estudio/traducciones']]
   };
   for (const role of ['anonimo', 'comunidad', 'colaborador', 'admin'] as Role[]) {
     for (const width of [390, 1440]) {

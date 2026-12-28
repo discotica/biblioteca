@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Icon from './Icon.svelte';
@@ -73,7 +74,7 @@
 
 <div class="ui-field ui-field--{size} {className}" class:ui-field--error={!!error} class:ui-field--disabled={disabled}>
   <label class="ui-field__label" class:sr-only={hideLabel} for={inputId}>
-    {label}{#if optional}<span class="ui-field__optional">(opcional)</span>{/if}
+    {label}{#if optional}<span class="ui-field__optional">{t('comun.opcional')}</span>{/if}
   </label>
   <div class="ui-field__control" class:ui-field__control--icon={!!icon} class:ui-field__control--end={!!end}>
     {#if icon}<span class="ui-field__icon"><Icon name={icon} size="md" /></span>{/if}

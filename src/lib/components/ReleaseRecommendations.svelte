@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher } from 'svelte';
   import CoverFallback from './CoverFallback.svelte';
   import type { ReleaseRecommendation } from '$lib/domain/releaseRecommendations';
@@ -23,7 +24,7 @@
 
 {#if recommendations.length}
   <div class="release-recommendations" data-release-recommendation-count={recommendations.length}>
-    <h3>También te puede interesar</h3>
+    <h3>{t('ficha.tambienTePuedeInteresar')}</h3>
     <div class="release-recommendations__list">
       {#each recommendations as recommendation (recommendation.release.id || recommendation.release.slug)}
         <a

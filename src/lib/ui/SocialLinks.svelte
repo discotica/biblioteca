@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { SocialLink } from '$lib/domain/profileSocial';
   import IconButton from './IconButton.svelte';
   import type { ButtonSize } from './Button.svelte';
@@ -16,7 +17,7 @@
     class?: string;
   };
 
-  let { links, label = 'Redes', size = 'md', variant = 'ghost', newTab = false, class: className = '' }: Props = $props();
+  let { links, label = t('comun.redes'), size = 'md', variant = 'ghost', newTab = false, class: className = '' }: Props = $props();
 </script>
 
 {#if links.length}
@@ -25,7 +26,7 @@
       <li>
         <IconButton
           icon={link.network}
-          label={`${link.label}: ${link.handle}${newTab ? ' (se abre en otra pestaña)' : ''}`}
+          label={`${link.label}: ${link.handle}${newTab ? t('ui.seAbreEnOtraPestana') : ''}`}
           href={link.url}
           {size}
           {variant}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Invitación beta (E19), distinta de la bienvenida del inicio (U11). U29: deja
   // de ser un diálogo; ocupa el hueco de la franja de entrada, como la
   // bienvenida. La lógica no cambia: el nombre entra como texto, nunca como
@@ -20,17 +21,17 @@
 
 <FranjaCabeza
   id="beta-title"
-  titulo={name ? `Hola, ${name}` : BETA_INVITATION_COPY.genericTitle}
+  titulo={name ? t('bienvenida.hola', { nombre: name }) : BETA_INVITATION_COPY.genericTitle}
   texto={BETA_INVITATION_COPY.body}
-  closeLabel="Cerrar invitación beta"
+  closeLabel={t('bienvenida.cerrarInvitacionBeta')}
   {onclose}
   data-beta-invitation
 >
   {#if BETA_INVITATION_COPY.launchDate}<p>{BETA_INVITATION_COPY.launchDate}</p>{/if}
-  <Button variant="accent" href={`mailto:${BETA_FEEDBACK_EMAIL}`}>Escribir a {BETA_FEEDBACK_EMAIL}</Button>
+  <Button variant="accent" href={`mailto:${BETA_FEEDBACK_EMAIL}`}>{t('bienvenida.escribirA', { correo: BETA_FEEDBACK_EMAIL })}</Button>
   {#if $user}
-    <Button variant="secondary" href="/reportar">Reportar un problema</Button>
+    <Button variant="secondary" href="/reportar">{t('comun.reportarUnProblema')}</Button>
   {:else}
-    <Button variant="secondary" href={reportLoginHref}>Iniciar sesión para reportar un problema</Button>
+    <Button variant="secondary" href={reportLoginHref}>{t('bienvenida.iniciarSesionParaReportarUnProblema')}</Button>
   {/if}
 </FranjaCabeza>

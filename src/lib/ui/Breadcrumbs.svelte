@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import TextoConBarra from './TextoConBarra.svelte';
 
   type Props = {
@@ -12,7 +13,7 @@
     class?: string;
   };
 
-  let { items, label = 'Migas de pan', class: className = '' }: Props = $props();
+  let { items, label = t('ui.migasDePan'), class: className = '' }: Props = $props();
 </script>
 
 <nav class="ui-crumbs {className}" aria-label={label}>

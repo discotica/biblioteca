@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
 
   type Props = {
@@ -19,7 +20,7 @@
 <!-- Grupo de campos de las pantallas de cuenta: registro y editar cuenta. -->
 <fieldset class="form-section" {id} aria-describedby={description ? `${uid}-description` : undefined}>
   <legend class="form-section__legend">
-    {legend}{#if optional}<span class="form-section__optional">(opcional)</span>{/if}
+    {legend}{#if optional}<span class="form-section__optional">{t('comun.opcional')}</span>{/if}
   </legend>
   {#if description}<p class="form-section__description" id="{uid}-description">{description}</p>{/if}
   <div class="form-section__fields">{@render children()}</div>

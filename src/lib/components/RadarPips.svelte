@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { RADAR_AXES, RADAR_LABELS, type RadarAxis } from '$lib/domain/contributionContract';
 
   // Ejes del radar con cinco puntos cada uno (E11, U10). U22: salen de RadarFiltros para que la
@@ -39,7 +40,7 @@
             class="pip"
             class:pip--active={n <= level(key)}
             class:pip--selected={n === level(key)}
-            aria-label={`${label}: ${n} de 5`}
+            aria-label={t('ui.ejeNDe5', { eje: label, valor: n })}
             aria-pressed={n === level(key)}
             onclick={() => elegir(key, n)}
             title={String(n)}

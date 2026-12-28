@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import Button from './Button.svelte';
 
@@ -22,7 +23,7 @@
   let {
     message,
     detail,
-    actionLabel = 'Reintentar',
+    actionLabel = t('comun.reintentar'),
     actionHref,
     onaction,
     retrying = false,

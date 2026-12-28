@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Búsqueda del inicio en desktop (U10b, >768): el campo de texto es el
   // disparador. Cerrado ocupa toda la fila y cede a las chips solo lo que miden,
   // que entran por la derecha; no baja de --franja-buscador-w (se ven las
@@ -106,7 +107,7 @@
 <div
   class="home-search l-container l-container--wide"
   role={mobile ? undefined : 'search'}
-  aria-label={mobile ? undefined : 'Catálogo'}
+  aria-label={mobile ? undefined : t('catalogo.catalogo')}
   bind:this={region}
   class:home-search--compacta={compacta}
   class:home-search--asentada={asentada}
@@ -130,7 +131,7 @@
       <IconButton
         class="home-search__close"
         icon="cerrar"
-        label="Cerrar búsqueda"
+        label={t('catalogo.cerrarBusqueda')}
         size="lg"
         tooltipAlign="end"
         aria-expanded="true"

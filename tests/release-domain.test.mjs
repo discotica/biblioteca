@@ -15,7 +15,7 @@ import {
 import { resolveReleaseBySlug } from '../src/lib/domain/releaseRepository.ts';
 import {
   canonicalReleasePath,
-  formatReleaseDateEsCo,
+  formatReleaseDate,
   releasePlayerConfig
 } from '../src/lib/domain/releaseDetail.ts';
 
@@ -275,7 +275,7 @@ test('entrada vacía o URI malformada no llega al gateway', async () => {
 
 test('E16: la ficha comparte fecha es-CO y siempre publica el slug canónico', () => {
   const release = adaptCanonicalRelease(canonicalRow);
-  assert.match(formatReleaseDateEsCo(release.releaseDate), /5 de septiembre de 2026/i);
+  assert.match(formatReleaseDate(release.releaseDate), /5 de septiembre de 2026/i);
   assert.equal(canonicalReleasePath(release), '/lanzamiento/ritmo-norte--abcd1234');
 });
 

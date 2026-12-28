@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Mis aportes (U14; U31, tablero N): la página de revisión de los aportes de
   // la persona. Cenefa con su huella, «@usuario», título y tres cifras; debajo,
   // los aportes en tres grupos (Por resolver, En revisión y Resueltos), cada
@@ -42,8 +43,8 @@
     return value === 'admin' ? 'admin' : value === 'colaborador' ? 'colaborador' : 'usuario';
   });
 
-  const titleOf = (contribution: Contribution) => contribution.payload?.title || 'Borrador sin título';
-  const LOCKED_HINT = 'El equipo ya la está revisando: ya no se puede editar.';
+  const titleOf = (contribution: Contribution) => contribution.payload?.title || t('aportes.borradorSinTitulo');
+  const LOCKED_HINT = t('aportes.elEquipoYaLaEstaRevisando');
 
   async function load() {
     loading = true;
@@ -67,12 +68,10 @@
     if (editorialEnabled) void load();
     return () => query.removeEventListener('change', onChange);
   });
-
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 </script>
 
 <svelte:head>
-  <title>Mis aportes — Biblioteca Discótica</title>
+  <title>{t('aportes.misAportesBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <div class="aportes-pagina">
@@ -82,13 +81,13 @@
     <div class="l-container l-container--wide aportes-cabeza__contenido" style:--cenefa-alto="{cenefaAlto}px">
       <div class="aportes-cabeza__texto">
         {#if data.username}<a class="aportes-cabeza__usuario" href="/perfil/{encodeURIComponent(data.username)}">@{data.username}</a>{/if}
-        <h1 class="aportes-cabeza__titulo">Mis aportes</h1>
+        <h1 class="aportes-cabeza__titulo">{t('aportes.misAportes')}</h1>
       </div>
       {#if editorialEnabled && !loading && !loadError && contributions.length}
         <dl class="aportes-cifras">
-          <div><dt>Lanzamientos</dt><dd>{counts.total}</dd></div>
-          <div><dt>En revisión</dt><dd>{counts.enRevision}</dd></div>
-          <div><dt>Aceptados</dt><dd>{counts.aceptados}</dd></div>
+          <div><dt>{t('aportes.lanzamientos')}</dt><dd>{counts.total}</dd></div>
+          <div><dt>{t('aportes.enRevision')}</dt><dd>{counts.enRevision}</dd></div>
+          <div><dt>{t('aportes.aceptados')}</dt><dd>{counts.aceptados}</dd></div>
         </dl>
       {/if}
     </div>
@@ -96,22 +95,22 @@
 
   <div class="l-container l-container--wide aportes-cuerpo">
     {#if !editorialEnabled}
-      <EmptyState message="Los aportes no están disponibles por ahora." />
+      <EmptyState message={t('aportes.losAportesNoEstanDisponiblesPor')} />
     {:else if loading}
-      <LoadingIndicator label="Cargando aportes" />
+      <LoadingIndicator label={t('comun.cargandoAportes')} />
     {:else if loadError}
-      <ErrorState message="No pudimos cargar tus aportes." onaction={load} />
+      <ErrorState message={t('aportes.noPudimosCargarTusAportes')} onaction={load} />
     {:else if contributions.length === 0}
       <EmptyState
-        message="Todavía no has sugerido lanzamientos."
-        detail="Tus borradores y envíos aparecen aquí."
-        actionLabel="Sugerir un lanzamiento"
+        message={t('aportes.todaviaNoHasSugeridoLanzamientos')}
+        detail={t('aportes.tusBorradoresYEnviosAparecenAqui')}
+        actionLabel={t('comun.sugerirUnLanzamiento')}
         actionHref="/sugerir"
       />
     {:else}
       <!-- En móvil, las tres cifras van en una línea bajo la cenefa. -->
       <p class="aportes-cifras-linea">
-        {plural(counts.total, 'lanzamiento', 'lanzamientos')} · {counts.enRevision} en revisión · {plural(counts.aceptados, 'aceptado', 'aceptados')}
+        {t('comun.nLanzamientos', { n: counts.total })} · {t('aportes.nEnRevision', { n: counts.enRevision })} · {t('aportes.nAceptados', { n: counts.aceptados })}
       </p>
 
       {#each groups as group (group.id)}
@@ -158,7 +157,7 @@
                   {/if}
                 </div>
                 {#if contribution.reviewer_note}
-                  <p class="aporte__nota"><b>Nota del equipo:</b> {contribution.reviewer_note}</p>
+                  <p class="aporte__nota"><b>{t('aportes.notaDelEquipo')}</b> {contribution.reviewer_note}</p>
                 {/if}
               </li>
             {/each}

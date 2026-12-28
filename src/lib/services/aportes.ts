@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import { loadOwnContributions, RELEASE_TYPE_OPTIONS, type Contribution } from '$lib/stores/contributionsStore';
 import { fetchReleasesForCrate } from '$lib/utils/catalogoStore';
 import { contributionCounts } from '$lib/domain/contributionRows';
@@ -45,17 +46,15 @@ export function portadaAporte(contribution: Contribution, releases: Map<string, 
 export function subtituloAporte(contribution: Contribution): string {
   const artists = (contribution.payload?.primary_artists ?? []).map((name) => name.trim()).filter(Boolean).join(', ');
   const type = RELEASE_TYPE_OPTIONS.find((option) => option.value === contribution.payload?.release_type)?.label;
-  return [artists || 'Sin artista', type].filter(Boolean).join(' · ');
+  return [artists || t('aportes.sinArtista'), type].filter(Boolean).join(' · ');
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * Datos del tile del perfil: «N lanzamientos · N en revisión» y hasta cuatro
  * portadas de aportes aceptados, del más reciente al más antiguo.
  */
 export function resumenAportes({ contributions, releases }: AportesPropios): { meta: string; covers: (string | null)[] } {
-  if (!contributions.length) return { meta: 'Sin aportes todavía', covers: [] };
+  if (!contributions.length) return { meta: t('aportes.sinAportesTodavia'), covers: [] };
   const counts = contributionCounts(contributions);
   const covers = contributions
     .filter((c) => c.status === 'approved')
@@ -63,7 +62,7 @@ export function resumenAportes({ contributions, releases }: AportesPropios): { m
     .filter((cover): cover is string => Boolean(cover))
     .slice(0, PORTADAS_MOSAICO);
   return {
-    meta: `${plural(counts.total, 'lanzamiento', 'lanzamientos')} · ${counts.enRevision} en revisión`,
+    meta: `${t('comun.nLanzamientos', { n: counts.total })} · ${t('aportes.nEnRevision', { n: counts.enRevision })}`,
     covers
   };
 }

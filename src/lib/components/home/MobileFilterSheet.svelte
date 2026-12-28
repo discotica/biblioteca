@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Hoja de filtros móvil (E15, U10) sobre la primitiva Sheet. No tiene estado
   // de búsqueda propio: recibe los valores del SearchState y emite los cambios,
   // que se aplican al instante. El gesto de cierre solo empieza en el asa o la
@@ -52,13 +53,13 @@
 
 <svelte:window on:resize={onResize} />
 
-<Sheet {open} title="Filtros" class="filtros-mobile-sheet" {returnFocus} {maxHeight} onclose={close}>
+<Sheet {open} title={t('catalogo.filtros')} class="filtros-mobile-sheet" {returnFocus} {maxHeight} onclose={close}>
   {#snippet header()}
     {#if pills.length}
       <ActiveSearchPills
         {pills}
         layout="band"
-        label="Todos los filtros activos"
+        label={t('catalogo.todosLosFiltrosActivos')}
         on:remove
       />
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombreGenero, nombrePais, nombreSello, nombreTipo, t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
@@ -9,7 +10,7 @@
   import CompartirLanzamiento from './lanzamiento/CompartirLanzamiento.svelte';
   import { filterHref, isModifiedClick } from './lanzamiento/lanzamiento';
   import type { Release } from '$lib/domain/releases';
-  import { formatReleaseDateEsCo, releasePlayerConfig } from '$lib/domain/releaseDetail';
+  import { formatReleaseDate, releasePlayerConfig } from '$lib/domain/releaseDetail';
   import Button from '$lib/ui/Button.svelte';
   import Chip from '$lib/ui/Chip.svelte';
   import Cover from '$lib/ui/Cover.svelte';
@@ -41,7 +42,7 @@
   let wide = browser && window.matchMedia(FICHA_WIDE_QUERY).matches;
 
   $: resolvedTitleId = titleId || `release-title-${release.slug}-${mode}`;
-  $: date = formatReleaseDateEsCo(release.releaseDate);
+  $: date = formatReleaseDate(release.releaseDate);
   $: hasRadar = Object.values(release.radar).some((value) => value > 0);
   $: actionSize = (wide ? 'md' : 'sm') as 'md' | 'sm';
   // Escuchar lleva la marca de la plataforma que reproduce (la misma detección
@@ -111,7 +112,7 @@
   <div class="release-detail__layout" data-release-scroll-region>
     <div class="release-detail__cover-column">
       <div class="release-detail__cover">
-        <Cover src={release.coverUrl} alt={`Portada de ${release.title}`} loading="eager" fetchpriority="high" />
+        <Cover src={release.coverUrl} alt={t('ficha.portadaDe', { titulo: release.title })} loading="eager" fetchpriority="high" />
         {#if hasRadar}
           <div class="release-detail__radar" aria-hidden="true">
             <div class="release-detail__radar-scale"><RadarMini valores={release.radar} /></div>
@@ -132,16 +133,16 @@
 
       <dl class="release-detail__metadata">
         {#if release.releaseType}
-          <div><dt>Tipo</dt><dd>{release.releaseType}</dd></div>
+          <div><dt>{t('comun.tipo')}</dt><dd>{nombreTipo(release.releaseType)}</dd></div>
         {/if}
 
         {#if release.countries.length}
           <div>
-            <dt>País</dt>
+            <dt>{t('comun.pais')}</dt>
             <dd>
               {#each release.countries as country, index (country)}
                 {@const href = filterHref('pais', country, search)}
-                <a {href} on:click={(event) => followFilter(event, href)}>{country}</a>{#if index < release.countries.length - 1}<span class="release-detail__sep" aria-hidden="true">/</span>{/if}
+                <a {href} on:click={(event) => followFilter(event, href)}>{nombrePais(country)}</a>{#if index < release.countries.length - 1}<span class="release-detail__sep" aria-hidden="true">/</span>{/if}
               {/each}
             </dd>
           </div>
@@ -149,22 +150,22 @@
 
         {#if release.label}
           <div>
-            <dt>Sello</dt>
-            <dd><a href={`/sello/${slugify(release.label)}`}>{release.label}</a></dd>
+            <dt>{t('comun.sello')}</dt>
+            <dd><a href={`/sello/${slugify(release.label)}`}>{nombreSello(release.label)}</a></dd>
           </div>
         {/if}
 
         {#if date}
-          <div><dt>Fecha</dt><dd>{date}</dd></div>
+          <div><dt>{t('comun.fecha')}</dt><dd>{date}</dd></div>
         {/if}
 
         {#if release.genres.length}
           <div>
-            <dt>Género</dt>
+            <dt>{t('comun.genero')}</dt>
             <dd class="release-detail__genres">
               {#each release.genres as genre (genre)}
                 {@const href = filterHref('genero', genre, search)}
-                <Chip kind="genre" size="sm" label={genre} {href} onclick={(event) => followFilter(event, href)} />
+                <Chip kind="genre" size="sm" label={nombreGenero(genre)} {href} onclick={(event) => followFilter(event, href)} />
               {/each}
             </dd>
           </div>
@@ -177,7 +178,7 @@
         <ReleasePlayer {release} />
       {/key}
 
-      <section class="release-detail__recommendations" aria-label="Recomendaciones" data-release-recommendations>
+      <section class="release-detail__recommendations" aria-label={t('ficha.recomendaciones')} data-release-recommendations>
         <slot name="recommendations"></slot>
       </section>
     </div>
@@ -187,18 +188,18 @@
          Compartir y Reportar como IconButton. Fila propia al pie de la ficha,
          fuera de la región con scroll: nunca se dibuja sobre el reproductor. -->
     <div class="release-detail__dock">
-      <div class="release-detail__actions" role="group" aria-label="Acciones del lanzamiento" data-release-actions>
+      <div class="release-detail__actions" role="group" aria-label={t('ficha.accionesDelLanzamiento')} data-release-actions>
         <AddToCrateButton releaseId={release.id ?? undefined} lanzamientoSlug={release.slug} menuPortalTarget={menuLayer} size={actionSize} variant="primary" />
 
         {#if release.buyLink}
           <Button href={release.buyLink} target="_blank" rel="noopener noreferrer" variant="secondary" icon={listenIcon} size={actionSize} class="release-detail__listen">
-            Escuchar<span class="sr-only">, se abre en otra pestaña</span>
+            {t('ficha.escuchar')}<span class="sr-only">{t('ficha.seAbreEnOtraPestana')}</span>
           </Button>
         {/if}
 
         <span class="release-detail__secondary">
           <CompartirLanzamiento slug={release.slug} size={actionSize} quiet={false} />
-          <IconButton icon="reportar" label="Reportar un problema" href={reportHref} size={actionSize} tooltipAlign="end" />
+          <IconButton icon="reportar" label={t('comun.reportarUnProblema')} href={reportHref} size={actionSize} tooltipAlign="end" />
         </span>
       </div>
     </div>

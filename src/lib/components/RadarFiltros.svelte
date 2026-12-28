@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Filtro Radar: cinco ejes con cinco puntos cada uno (E11). U10: acciones con
   // Button, puntos con nombre accesible y área táctil de 44 con el dedo, y el
   // título opcional. U10b-2: siempre en dos columnas (ejes | gráfico); con el
@@ -44,13 +45,13 @@
   }
 </script>
 
-<section class="radar" aria-label={showTitle ? undefined : 'Radar'}>
+<section class="radar" aria-label={showTitle ? undefined : t('comun.radar')}>
   <div class="radar-controls">
-    {#if showTitle}<h3 class="radar-title">Radar</h3>{/if}
+    {#if showTitle}<h3 class="radar-title">{t('comun.radar')}</h3>{/if}
     <RadarPips bind:value={radarInterno} onchange={(next) => dispatch('filtrarRadar', { ...next })} />
     <div class="radar-acciones">
-      <Button variant="secondary" size="sm" onclick={randomizarRadar}>Aleatorizar</Button>
-      <Button variant="ghost" size="sm" onclick={resetRadar}>Limpiar</Button>
+      <Button variant="secondary" size="sm" onclick={randomizarRadar}>{t('catalogo.aleatorizar')}</Button>
+      <Button variant="ghost" size="sm" onclick={resetRadar}>{t('catalogo.limpiar')}</Button>
     </div>
   </div>
 

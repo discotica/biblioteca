@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Perfil (U14; U31, tableros F y K): la casa. Cenefa con la huella de la
   // persona y su título; debajo, sus colecciones. El dueño ve además Mis
   // aportes fijado (solo él, D2), sus colecciones privadas con el «…» de
@@ -35,10 +36,10 @@
   // o compartir el perfil no los repita.
   const AVISOS: Record<string, { title: string; text: string }> = {
     'cuenta-confirmada': {
-      title: 'Tu cuenta está confirmada',
-      text: 'Ya puedes crear colecciones, compartirlas y sugerir lanzamientos.'
+      title: t('perfil.tuCuentaEstaConfirmada'),
+      text: t('perfil.yaPuedesCrearColeccionesCompartirlasY')
     },
-    contrasena: { title: 'Contraseña actualizada', text: 'Usa tu contraseña nueva la próxima vez que entres.' }
+    contrasena: { title: t('perfil.contrasenaActualizada'), text: t('perfil.usaTuContrasenaNuevaLaProxima') }
   };
   let aviso = $state<{ title: string; text: string } | null>(null);
   /** Resultado de la última acción del «…» o del diálogo (crear, compartir, eliminar). */
@@ -147,7 +148,7 @@
       await loadAccepted(true);
     } catch {
       showAccepted = !next;
-      preferenceError = 'No pudimos guardar la preferencia. Vuelve a intentarlo.';
+      preferenceError = t('perfil.noPudimosGuardarLaPreferenciaVuelve');
     } finally {
       savingPreference = false;
     }
@@ -202,17 +203,17 @@
   async function share(crate: Crate) {
     const ok = await copyLink(enlaceColeccion(crate, perfil.username));
     feedback = ok
-      ? { tone: 'success', text: `Copiamos el enlace de «${crate.name}».` }
-      : { tone: 'error', text: 'No pudimos copiar el enlace. Ábrela y copia la dirección del navegador.' };
+      ? { tone: 'success', text: t('perfil.copiamosElEnlace', { nombre: crate.name }) }
+      : { tone: 'error', text: t('perfil.noPudimosCopiarElEnlaceAbrela') };
   }
 
   function actionsFor(crate: Crate): MenuItem[] {
     return [
       crate.is_public
-        ? { label: 'Compartir', icon: 'compartir', onselect: () => share(crate) }
-        : { label: 'Compartir (es privada)', icon: 'compartir', disabled: true },
-      { label: 'Editar', onselect: () => { editing = crate; formOpen = true; } },
-      { label: 'Eliminar', tone: 'danger', onselect: () => { deleting = crate; deleteOpen = true; } }
+        ? { label: t('comun.compartir'), icon: 'compartir', onselect: () => share(crate) }
+        : { label: t('perfil.compartirEsPrivada'), icon: 'compartir', disabled: true },
+      { label: t('comun.editar'), onselect: () => { editing = crate; formOpen = true; } },
+      { label: t('comun.eliminar'), tone: 'danger', onselect: () => { deleting = crate; deleteOpen = true; } }
     ];
   }
 
@@ -238,19 +239,19 @@
           {#if perfil.bio}
             · <span class="perfil-cabeza__bio">{perfil.bio}</span>
           {:else if own}
-            · <a class="perfil-cabeza__invita" href="/cuenta">Escribe tu bio</a>
+            · <a class="perfil-cabeza__invita" href="/cuenta">{t('perfil.escribeTuBio')}</a>
           {/if}
           {#if own && data.d1 && !socialLinks.length}
-            · <a class="perfil-cabeza__invita" href="/cuenta#redes">Añade tus redes</a>
+            · <a class="perfil-cabeza__invita" href="/cuenta#redes">{t('perfil.anadeTusRedes')}</a>
           {/if}
         </p>
         {#if socialLinks.length || own}
           <div class="perfil-cabeza__acciones">
-            <SocialLinks links={socialLinks} label={`Redes de @${perfil.username}`} variant="secondary" newTab class="perfil-cabeza__redes" />
+            <SocialLinks links={socialLinks} label={t('perfil.redesDe', { usuario: perfil.username })} variant="secondary" newTab class="perfil-cabeza__redes" />
             {#if own}
               <div class="perfil-cabeza__cuenta">
-                <Button variant="secondary" icon="editar" href="/cuenta">Editar perfil</Button>
-                <Button variant="secondary" icon="ajustes" href="/cuenta/ajustes">Ajustes</Button>
+                <Button variant="secondary" icon="editar" href="/cuenta">{t('comun.editarPerfil')}</Button>
+                <Button variant="secondary" icon="ajustes" href="/cuenta/ajustes">{t('comun.ajustes')}</Button>
               </div>
             {/if}
           </div>
@@ -269,8 +270,8 @@
 
     <section id="colecciones" class="perfil-seccion" aria-labelledby="colecciones-title">
       <div class="perfil-seccion__head">
-        <h2 id="colecciones-title" class="perfil-seccion__titulo">Colecciones</h2>
-        {#if own}<Button icon="agregar" onclick={openCreate}>Nueva colección</Button>{/if}
+        <h2 id="colecciones-title" class="perfil-seccion__titulo">{t('comun.colecciones')}</h2>
+        {#if own}<Button icon="agregar" onclick={openCreate}>{t('comun.nuevaColeccion')}</Button>{/if}
       </div>
 
       {#if own || lista.length}
@@ -294,7 +295,7 @@
             <li>
               <button type="button" class="perfil-crear" onclick={openCreate}>
                 <Icon name="agregar" size="lg" />
-                <span>Crea tu primera colección</span>
+                <span>{t('perfil.creaTuPrimeraColeccion')}</span>
               </button>
             </li>
             <li class="perfil-fantasma" aria-hidden="true"></li>
@@ -302,14 +303,14 @@
           {/if}
         </ul>
       {:else}
-        <EmptyState size="inline" message="Este perfil no tiene colecciones públicas todavía." />
+        <EmptyState size="inline" message={t('perfil.estePerfilNoTieneColeccionesPublicas')} />
       {/if}
     </section>
 
     {#if showAcceptedSection}
       <section id="aportes" class="perfil-seccion" aria-labelledby="aportes-title">
         <div class="perfil-seccion__head">
-          <h2 id="aportes-title" class="perfil-seccion__titulo">Aportes aceptados</h2>
+          <h2 id="aportes-title" class="perfil-seccion__titulo">{t('perfil.aportesAceptados')}</h2>
         </div>
 
         {#if own}
@@ -321,9 +322,9 @@
               disabled={savingPreference}
               onchange={togglePreference}
               hint={showAccepted
-                ? 'Quien visite tu perfil ve los lanzamientos que aportaste y el equipo aceptó.'
-                : 'Solo tú ves esta sección. Actívalo para mostrar en tu perfil los lanzamientos que aportaste.'}
-            >Mostrar mis aportes aceptados</Checkbox>
+                ? t('perfil.quienVisiteTuPerfilVeLos')
+                : t('perfil.soloTuVesEstaSeccionActivalo')}
+            >{t('perfil.mostrarMisAportesAceptados')}</Checkbox>
             {#if preferenceError}<Notice tone="error">{preferenceError}</Notice>{/if}
           </div>
         {/if}
@@ -335,13 +336,13 @@
             </ul>
             {#if acceptedMore}
               <div class="perfil-mas">
-                <Button variant="secondary" loading={acceptedLoading} onclick={() => loadAccepted()}>Mostrar más</Button>
+                <Button variant="secondary" loading={acceptedLoading} onclick={() => loadAccepted()}>{t('perfil.mostrarMas')}</Button>
               </div>
             {/if}
           {:else if acceptedLoading}
-            <LoadingIndicator label="Cargando aportes" />
+            <LoadingIndicator label={t('comun.cargandoAportes')} />
           {:else if own}
-            <EmptyState size="inline" message="Todavía no tienes aportes aceptados." actionLabel="Sugerir un lanzamiento" actionHref="/sugerir" />
+            <EmptyState size="inline" message={t('perfil.todaviaNoTienesAportesAceptados')} actionLabel={t('comun.sugerirUnLanzamiento')} actionHref="/sugerir" />
           {/if}
         {/if}
       </section>
@@ -350,8 +351,8 @@
     {#if studioLinks.length}
       <section class="studio" aria-labelledby="studio-title">
         <div>
-          <h2 id="studio-title">Estudio</h2>
-          <p>Las herramientas del equipo.</p>
+          <h2 id="studio-title">{t('comun.estudio')}</h2>
+          <p>{t('perfil.lasHerramientasDelEquipo')}</p>
         </div>
         <div class="studio__links">
           {#each studioLinks as link}
@@ -368,7 +369,7 @@
     bind:open={formOpen}
     crate={editing}
     onsaved={(saved) => {
-      feedback = { tone: 'success', text: editing ? `Guardamos «${saved.name}».` : `Creamos «${saved.name}».` };
+      feedback = { tone: 'success', text: editing ? t('perfil.guardamos', { nombre: saved.name }) : t('perfil.creamos', { nombre: saved.name }) };
       coversKey = '';
     }}
   />
@@ -376,7 +377,7 @@
   <DeleteCollectionDialog
     bind:open={deleteOpen}
     crate={deleting}
-    ondeleted={(deleted) => (feedback = { tone: 'success', text: `Eliminamos «${deleted.name}».` })}
+    ondeleted={(deleted) => (feedback = { tone: 'success', text: t('perfil.eliminamos', { nombre: deleted.name }) })}
   />
 {/if}
 

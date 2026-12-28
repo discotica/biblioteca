@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import { Button } from '$lib/ui';
   import { WEBMAILS } from '$lib/domain/account';
@@ -18,7 +19,7 @@
 <div class="abrir-correo">
   {#each WEBMAILS as webmail (webmail.label)}
     <Button href={webmail.url} target="_blank" rel="noopener" size="form" iconEnd="flecha-externa">
-      Abrir {webmail.label}<span class="sr-only"> (se abre en otra pestaña)</span>
+      {t('ficha.abrir', { titulo: webmail.label })}<span class="sr-only"> {t('cuenta.seAbreEnOtraPestana')}</span>
     </Button>
   {/each}
   {@render children?.()}

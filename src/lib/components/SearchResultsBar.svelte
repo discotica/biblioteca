@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Barra de resultados (E13, U10): paginación a la izquierda; "Ordenar por" y
   // grilla/lista a la derecha. En móvil, paginación compacta y orden en una
   // sola línea; el selector de vista pasa a la línea de «Buscar».
@@ -28,7 +29,7 @@
       <Pagination
         {page}
         {totalPages}
-        label="Paginación superior de resultados"
+        label={t('catalogo.paginacionSuperiorDeResultados')}
         onchange={(next) => dispatch('page', next)}
       />
       {#if summary}<p class="resultados__contador">{summary}</p>{/if}
@@ -37,7 +38,7 @@
     <div class="results-bar__end">
       <Select
         class="results-bar__order"
-        label="Ordenar por"
+        label={t('catalogo.ordenarPor')}
         hideLabel="wide"
         inline
         icon="ordenar"
@@ -47,7 +48,7 @@
         onchange={(value) => dispatch('order', value)}
       />
       {#if viewToggle}
-        <ViewToggle class="results-bar__view" value={view} label="Vista de resultados" onchange={(mode) => dispatch('view', mode)} />
+        <ViewToggle class="results-bar__view" value={view} label={t('catalogo.vistaDeResultados')} onchange={(mode) => dispatch('view', mode)} />
       {/if}
     </div>
   </div>

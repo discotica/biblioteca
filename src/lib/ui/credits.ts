@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { ArtistCredit, Release } from '$lib/domain/releases';
 
 /**
@@ -14,13 +15,9 @@ export type CreditRoleGroup = {
   credits: ArtistCredit[];
 };
 
-const ROLE_LABELS: Record<CreditRole, [singular: string, plural: string]> = {
-  primary: ['Artista principal', 'Artistas principales'],
-  collaborator: ['Colaborador', 'Colaboradores']
-};
-
 export function creditRoleLabel(role: CreditRole, count: number): string {
-  return ROLE_LABELS[role][count === 1 ? 0 : 1];
+  if (role === 'primary') return count === 1 ? t('ficha.artistaPrincipal') : t('comun.artistasPrincipales');
+  return count === 1 ? t('ficha.colaborador') : t('comun.colaboradores');
 }
 
 export function creditRoleGroups(release: Pick<Release, 'primaryArtists' | 'collaborators'>): CreditRoleGroup[] {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import Icon from './Icon.svelte';
 
   type Props = {
@@ -56,7 +57,7 @@
   <button
     type="button"
     class={classes}
-    aria-label={removeLabel ?? `Quitar filtro: ${label}`}
+    aria-label={removeLabel ?? t('ui.quitarFiltro', { nombre: label })}
     {disabled}
     onclick={onremove}
     {...rest}

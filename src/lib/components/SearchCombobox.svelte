@@ -1,4 +1,5 @@
 <script>
+  import { nombreGenero, nombrePais, nombreSello, region, t, tPartes } from '$lib/i18n';
   // Campo de búsqueda con sugerencias agrupadas por tipo (ARIA combobox).
   // U10b: se extrae de Filtros sin cambiar el comportamiento. El texto solo
   // filtra al confirmarlo (Enter o una sugerencia), que lo convierte en chip.
@@ -23,7 +24,7 @@
   };
 
   export let lanzamientos = [];
-  export let placeholder = 'Buscar por país, género, artista, sello o álbum';
+  export let placeholder = t('catalogo.buscarPorPaisGeneroArtistaSello');
   /** lg: 52 px (desktop) · md: 44 px (barra móvil). */
   export let size = 'lg';
   /** Base de los id del listbox y sus opciones: única por instancia montada. */
@@ -52,20 +53,25 @@
     return `${listboxId}-${index}`;
   }
 
-  function ranking(query, item) {
+  function ranking(query, nombre) {
     const wanted = normalizeSearchText(query);
-    const candidate = normalizeSearchText(displaySuggestion(item));
+    const candidate = normalizeSearchText(nombre);
     if (candidate === wanted) return 0;
     if (candidate.startsWith(wanted)) return 1;
     return candidate.includes(wanted) ? 2 : 3;
   }
 
-  function matchTop(lista, query, max = 5) {
+  // País, género y sello se buscan por el nombre que se ve; el valor que viaja
+  // en la búsqueda sigue siendo el del catálogo. También vale el nombre original.
+  const VISIBLE = { pais: nombrePais, genero: nombreGenero, sello: nombreSello };
+  const visible = (tipo, item) => (VISIBLE[tipo] ?? ((nombre) => nombre))(displaySuggestion(item));
+
+  function matchTop(tipo, lista, query, max = 5) {
     if (!normalizeSearchText(query)) return [];
     return lista
-      .map((item) => ({ item, rank: ranking(query, item) }))
+      .map((item) => ({ item, rank: Math.min(ranking(query, visible(tipo, item)), ranking(query, displaySuggestion(item))) }))
       .filter(({ rank }) => rank < 3)
-      .sort((a, b) => a.rank - b.rank || displaySuggestion(a.item).localeCompare(displaySuggestion(b.item), 'es', { sensitivity: 'base' }))
+      .sort((a, b) => a.rank - b.rank || visible(tipo, a.item).localeCompare(visible(tipo, b.item), region(), { sensitivity: 'base' }))
       .slice(0, max)
       .map(({ item }) => item);
   }
@@ -89,16 +95,16 @@
     const q = textoTemporal.trim();
     if (!q) return [];
     const grupos = [];
-    const mp = matchTop(paisesUnicos, q, 4);
-    if (mp.length) grupos.push({ tipo: 'pais', label: 'País', items: mp });
-    const mg = matchTop(generosUnicos, q, 4);
-    if (mg.length) grupos.push({ tipo: 'genero', label: 'Género', items: mg });
-    const ma = matchTop(artistasUnicos, q, 5);
-    if (ma.length) grupos.push({ tipo: 'artista', label: 'Artista', items: ma });
-    const ms = matchTop(sellosUnicos, q, 3);
-    if (ms.length) grupos.push({ tipo: 'sello', label: 'Sello', items: ms });
-    const mal = matchTop(albumsUnicos, q, 3);
-    if (mal.length) grupos.push({ tipo: 'album', label: 'Álbum', items: mal });
+    const mp = matchTop('pais', paisesUnicos, q, 4);
+    if (mp.length) grupos.push({ tipo: 'pais', label: t('comun.pais'), items: mp });
+    const mg = matchTop('genero', generosUnicos, q, 4);
+    if (mg.length) grupos.push({ tipo: 'genero', label: t('comun.genero'), items: mg });
+    const ma = matchTop('artista', artistasUnicos, q, 5);
+    if (ma.length) grupos.push({ tipo: 'artista', label: t('comun.artista'), items: ma });
+    const ms = matchTop('sello', sellosUnicos, q, 3);
+    if (ms.length) grupos.push({ tipo: 'sello', label: t('comun.sello'), items: ms });
+    const mal = matchTop('album', albumsUnicos, q, 3);
+    if (mal.length) grupos.push({ tipo: 'album', label: t('catalogo.album'), items: mal });
     return grupos;
   })();
 
@@ -206,6 +212,7 @@
       texto: yaEstá ? valores.texto.filter((item) => suggestionKey(item) !== key) : [...valores.texto, valor]
     });
   }
+  const textoLibre = tPartes('catalogo.buscarTexto', 'texto');
 </script>
 
 <div class="campo-busqueda">
@@ -222,7 +229,7 @@
         autocomplete="off"
         spellcheck="false"
         role="combobox"
-        aria-label="Buscar por país, género, artista, sello o álbum"
+        aria-label={t('catalogo.buscarPorPaisGeneroArtistaSello')}
         aria-autocomplete="list"
         aria-expanded={sugerenciasVisibles}
         aria-controls={listboxId}
@@ -238,7 +245,7 @@
         <IconButton
           class="busqueda-clear"
           icon="cerrar"
-          label="Limpiar búsqueda"
+          label={t('catalogo.limpiarBusqueda')}
           size="sm"
           tooltipAlign="end"
           onclick={() => { textoTemporal = ''; dropdownAbierto = false; }}
@@ -247,7 +254,7 @@
     </div>
 
     {#if sugerenciasVisibles}
-      <div class="busqueda-dropdown" id={listboxId} role="listbox" aria-label="Sugerencias de búsqueda">
+      <div class="busqueda-dropdown" id={listboxId} role="listbox" aria-label={t('catalogo.sugerenciasDeBusqueda')}>
         {#each gruposSugerencias as grupo}
           <div class="sug-grupo">
             <span class="sug-grupo-label">{grupo.label}</span>
@@ -263,7 +270,7 @@
                 on:click={() => elegirSugerencia(grupo.tipo, item)}
               >
                 <span class="sug-tipo sug-tipo--{grupo.tipo}">{grupo.label}</span>
-                <span class="sug-valor">{displaySuggestion(item)}</span>
+                <span class="sug-valor">{visible(grupo.tipo, item)}</span>
               </button>
             {/each}
           </div>
@@ -280,7 +287,7 @@
             on:click={buscarTextoLibre}
           >
             <Icon name="buscar" size="sm" />
-            Buscar "<strong>{textoTemporal.trim()}</strong>"
+            {textoLibre[0]}<strong>{textoTemporal.trim()}</strong>{textoLibre[1]}
           </button>
         </div>
       </div>

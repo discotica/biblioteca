@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import CatalogEntityPage from '$lib/components/CatalogEntityPage.svelte';
 
   export let data;
 </script>
 
 <CatalogEntityPage
-  kind="Artista"
+  kind="artista"
   name={data?.nombreArtista ?? ''}
   releases={data?.lanzamientos ?? []}
-  emptyMessage="Este artista aún no tiene lanzamientos en Discótica."
+  emptyMessage={t('ficha.esteArtistaAunNoTieneLanzamientos')}
 />

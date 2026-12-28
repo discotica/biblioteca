@@ -2,6 +2,12 @@
 
 Salida de `/preguntas` (R4). El estado de las rondas está en [brief-traduccion-pt.md](./brief-traduccion-pt.md). Los prompts de cada etapa están en [prompts-traduccion-pt-2026-11-28.md](./prompts-traduccion-pt-2026-11-28.md).
 
+> **Estado (2026-12-23):** lienzo aprobado (I0-G) y construido de I1 a I8, sin esperar a Cargar más. Cambios frente a lo escrito abajo:
+> - **Motor:** solo Claude. No hubo prueba ciega con DeepL (no hay claves), así que `--motor` no existe.
+> - **Primera carga:** los textos de `src/lib/i18n/pt-BR.json` se siembran con `npm run i18n:traducir -- --desde-copia`, en estado «máquina». El script contra la API está escrito y sin probar.
+> - **Estudio:** la lista sale de la vista `traducciones_estudio`, que calcula el estado.
+> - **Prueba del portugués:** `ANCHOS_IDIOMA=pt-BR npm run test:anchos` recorre todas las vistas y falla si queda español.
+
 ## 1. Problema
 La Biblioteca solo existe en español. Queremos una versión en portugués de Brasil que:
 - se encienda sola para quien tiene el navegador en portugués;

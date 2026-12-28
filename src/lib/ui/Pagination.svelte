@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num, t } from '$lib/i18n';
   import IconButton from './IconButton.svelte';
   import { clampPage, paginationItems } from './pagination';
 
@@ -27,7 +28,7 @@
     totalPages,
     onchange,
     hrefFor,
-    label = 'Paginación',
+    label = t('ui.paginacion'),
     variant = 'compact',
     size = 'md',
     class: className = ''
@@ -36,7 +37,7 @@
   const current = $derived(clampPage(page, totalPages));
   const total = $derived(Math.max(1, Math.floor(totalPages)));
   const items = $derived(paginationItems(current, total));
-  const formatter = new Intl.NumberFormat('es-CO');
+  const formatter = { format: num };
 
   function go(next: number, event: MouseEvent) {
     if (next < 1 || next > total || next === current) {
@@ -52,7 +53,7 @@
   {@const inactive = target < 1 || target > total}
   <IconButton
     icon={direction === 'prev' ? 'chevron-izquierda' : 'chevron-derecha'}
-    label={direction === 'prev' ? 'Página anterior' : 'Página siguiente'}
+    label={direction === 'prev' ? t('ui.paginaAnterior') : t('ui.paginaSiguiente')}
     variant="secondary"
     {size}
     href={hrefFor && !inactive ? hrefFor(target) : undefined}
@@ -76,7 +77,7 @@
                 class="ui-pagination__page"
                 href={hrefFor(item)}
                 aria-current={item === current ? 'page' : undefined}
-                aria-label={`Página ${item}`}
+                aria-label={t('ui.paginaN', { numero: item })}
                 onclick={(event) => go(item, event)}>{formatter.format(item)}</a
               >
             {:else}
@@ -84,7 +85,7 @@
                 type="button"
                 class="ui-pagination__page"
                 aria-current={item === current ? 'page' : undefined}
-                aria-label={`Página ${item}`}
+                aria-label={t('ui.paginaN', { numero: item })}
                 onclick={(event) => go(item, event)}>{formatter.format(item)}</button
               >
             {/if}
@@ -97,7 +98,7 @@
       <div class="ui-pagination__compact">
         {@render arrow('prev')}
         <span class="ui-pagination__status">
-          <span class="sr-only">Página </span><strong>{formatter.format(current)}</strong> de {formatter.format(total)}
+          <span class="sr-only">{t('ui.pagina')} </span><strong>{formatter.format(current)}</strong> {t('ui.deTotal', { total: formatter.format(total) })}
         </span>
         {@render arrow('next')}
       </div>
