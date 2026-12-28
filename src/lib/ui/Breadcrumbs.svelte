@@ -4,6 +4,8 @@
 
 <script lang="ts">
   import { t } from '$lib/i18n';
+  import TextoConBarra from './TextoConBarra.svelte';
+
   type Props = {
     /** Del más general al actual. El último es la página actual y no se enlaza. */
     items: Crumb[];
@@ -21,7 +23,7 @@
       <li class="ui-crumbs__item">
         {#if index > 0}<span class="ui-crumbs__sep" aria-hidden="true">›</span>{/if}
         {#if isCurrent || !item.href}
-          <span class="ui-crumbs__current" aria-current={isCurrent ? 'page' : undefined}>{item.label}</span>
+          <span class="ui-crumbs__current" aria-current={isCurrent ? 'page' : undefined}><TextoConBarra texto={item.label} /></span>
         {:else}
           <a class="ui-crumbs__link" href={item.href}>{item.label}</a>
         {/if}
