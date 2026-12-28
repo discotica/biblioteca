@@ -2,7 +2,7 @@
   import { tweened } from 'svelte/motion';
   import { derived } from 'svelte/store';
   import { cubicOut } from 'svelte/easing';
-  import { onMount } from 'svelte';
+  import { t } from '$lib/i18n';
 
   export let valores = {
     experimental: 0,
@@ -72,10 +72,10 @@
     <path d={puntosToPath($puntosInterpolados)} style="fill: var(--color-radar-relleno); stroke: var(--color-acento)" stroke-width="2" />
   {/if}
 
-  <!-- Letras en los vértices -->
+  <!-- Dos letras por vértice: con una sola, Denso y Dançante serían iguales. Las de los lados no pasan del borde. -->
   {#each categorias as cat, i}
     {@const angle = -Math.PI / 2 + i * ((2 * Math.PI) / categorias.length)}
-    {@const x = center.x + (radioMax + 10) * Math.cos(angle)}
+    {@const x = Math.min(115, Math.max(5, center.x + (radioMax + 10) * Math.cos(angle)))}
     {@const y = center.y + (radioMax + 10) * Math.sin(angle)}
     <text
       x={x}
@@ -85,7 +85,7 @@
       font-size="7"
       style="fill: var(--color-acento)"
     >
-      {cat.charAt(0).toUpperCase()}
+      {t(`radar.${cat}`).slice(0, 2)}
     </text>
   {/each}
 </svg>
