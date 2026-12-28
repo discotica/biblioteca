@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombreGenero, nombrePais, t } from '$lib/i18n';
   // Géneros o países de la fila: nombres enlazados separados por comas, sin chip.
   // Cada uno filtra el catálogo por ese valor, como el país de la tarjeta. La
   // línea se parte entre nombres, nunca dentro de uno, y no pasa de tres líneas.
@@ -16,6 +17,9 @@
 
   let { kind, values, more = [], search }: Props = $props();
 
+  const nombreFiltro = (tipo: Props['kind'], valor: string) => (tipo === 'pais' ? nombrePais(valor) : nombreGenero(valor));
+  const mas = $derived(more.map((valor) => nombreFiltro(kind, valor)).join(', '));
+
   function onclick(event: MouseEvent, href: string) {
     if (isModifiedClick(event)) return;
     event.preventDefault();
@@ -27,10 +31,10 @@
   <p class="enlaces">
     {#each values as value, index (value)}
       {@const href = filterHref(kind, value, search)}
-      <span class="enlaces__nombre"><a {href} title={value} onclick={(event) => onclick(event, href)}>{value}</a>{#if index < values.length - 1}<span aria-hidden="true">,</span>{/if}</span>
+      <span class="enlaces__nombre"><a {href} title={nombreFiltro(kind, value)} onclick={(event) => onclick(event, href)}>{nombreFiltro(kind, value)}</a>{#if index < values.length - 1}<span aria-hidden="true">,</span>{/if}</span>
     {/each}
     {#if more.length}
-      <span class="enlaces__mas" title={more.join(', ')}>+{more.length}<span class="sr-only"> más: {more.join(', ')}</span></span>
+      <span class="enlaces__mas" title={mas}>+{more.length}<span class="sr-only"> {t('ficha.masLista', { lista: mas })}</span></span>
     {/if}
   </p>
 {/if}

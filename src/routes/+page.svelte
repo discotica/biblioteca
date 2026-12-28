@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Inicio: orquesta el SearchState único (E12), los resultados (E13), la
   // búsqueda móvil (E15) y la sesión modal (E17). Las derivaciones viven en
   // $lib/domain/homeSearchView, las navegaciones en $lib/ui/homeUrl y cada
@@ -539,7 +540,7 @@
 <HomeResults
   loading={cargandoTSV} error={errorCargaCatalogo} announcement={anuncioResultados}
   page={paginaActual} totalPages={totalPaginas} order={searchState.order} orders={ordenesDisponibles}
-  approximateNotice={haySoloAproximados ? 'No encontramos resultados exactos, pero aquí tienes los más cercanos.' : ''}
+  approximateNotice={haySoloAproximados ? t('catalogo.noEncontramosResultadosExactosPeroAqui') : ''}
   matches={coincidencias} pageMatches={coincidenciasPaginadas}
   onlyApproximate={haySoloAproximados} separatorAtStart={mostrarSeparadorAlInicio}
   hasCriteria={hasSearchCriteria(searchState)} view={vista}

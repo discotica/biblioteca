@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tPartes } from '$lib/i18n';
   import { onDestroy, onMount } from 'svelte';
   import AbrirCorreo from '$lib/components/account/AbrirCorreo.svelte';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
@@ -58,7 +59,7 @@
     const wait = retryAfterSeconds(error?.message);
     if (error && (error.status === 429 || wait)) {
       startCooldown(wait ?? RESEND_COOLDOWN_SECONDS);
-      notice = { tone: 'error', text: 'Espera un momento antes de pedir otro correo.' };
+      notice = { tone: 'error', text: t('confirmar.esperaUnMomentoAntesDePedir') };
       return;
     }
     // Éxito y cualquier otro error dicen lo mismo: el mensaje no puede revelar
@@ -70,7 +71,7 @@
     writePendingSignup({ email: target, sentAt: Date.now(), ...(username ? { username } : {}) });
     notice = {
       tone: 'success',
-      text: 'Si hay una cuenta pendiente de confirmar con ese correo, te llegará un enlace nuevo en unos minutos.'
+      text: t('confirmar.siHayUnaCuentaPendienteDe')
     };
   }
 
@@ -78,23 +79,24 @@
     event.preventDefault();
     const target = typedEmail.trim().toLowerCase();
     if (!target.includes('@')) {
-      notice = { tone: 'error', text: 'Escribe el correo con el que creaste la cuenta.' };
+      notice = { tone: 'error', text: t('confirmar.escribeElCorreoConElQue') };
       return;
     }
     void resend(target);
   }
+  const enviamosEnlace = tPartes('confirmar.enviamosEnlace', 'correo');
 </script>
 
 <svelte:head>
-  <title>Revisa tu correo — Biblioteca Discótica</title>
+  <title>{t('confirmar.revisaTuCorreoBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <!-- No es un paso más: la huella del alta se queda, ya con su color y un latido suave (tablero K). -->
 <AccesoPagina contenedor="wide" alinea="inicio" nombre={username} color={Boolean(username)} latido={6}>
   <FormPanel size="wide">
     {#if email}
-      <AccesoTitulo titulo="Revisa tu correo">
-        Te enviamos un enlace a <strong>{email}</strong> para confirmar tu cuenta.
+      <AccesoTitulo titulo={t('comun.revisaTuCorreo')}>
+        {enviamosEnlace[0]}<strong>{email}</strong>{enviamosEnlace[1]}
       </AccesoTitulo>
 
       <div class="confirmar__acciones">
@@ -107,23 +109,23 @@
             onclick={() => resend(email)}
             aria-describedby={secondsLeft > 0 ? 'resend-wait' : undefined}
           >
-            Reenviar
+            {t('confirmar.reenviar')}
           </Button>
         </AbrirCorreo>
         {#if secondsLeft > 0}
-          <p class="confirmar__espera" id="resend-wait">Podrás reenviarlo en {format(secondsLeft)}.</p>
+          <p class="confirmar__espera" id="resend-wait">{t('confirmar.reenviarloEn', { tiempo: format(secondsLeft) })}</p>
         {/if}
-        <p class="confirmar__ayuda">Si no lo ves en unos minutos, busca en spam o en promociones.</p>
+        <p class="confirmar__ayuda">{t('confirmar.siNoLoVesEnUnos')}</p>
       </div>
     {:else}
-      <AccesoTitulo titulo="Revisa tu correo">
-        Escribe el correo con el que creaste la cuenta y te enviamos otro enlace de confirmación.
+      <AccesoTitulo titulo={t('comun.revisaTuCorreo')}>
+        {t('confirmar.escribeElCorreoConElQue2')}
       </AccesoTitulo>
 
       <form class="confirmar__form" onsubmit={resendTyped} novalidate>
-        <Field label="Correo" type="email" name="email" autocomplete="email" bind:value={typedEmail} required />
-        <Button type="submit" size="form" block loading={sending} disabled={secondsLeft > 0}>Enviar enlace</Button>
-        {#if secondsLeft > 0}<p class="confirmar__espera">Podrás pedir otro en {format(secondsLeft)}.</p>{/if}
+        <Field label={t('comun.correo')} type="email" name="email" autocomplete="email" bind:value={typedEmail} required />
+        <Button type="submit" size="form" block loading={sending} disabled={secondsLeft > 0}>{t('comun.enviarEnlace')}</Button>
+        {#if secondsLeft > 0}<p class="confirmar__espera">{t('confirmar.pedirOtroEn', { tiempo: format(secondsLeft) })}</p>{/if}
       </form>
     {/if}
 
@@ -132,7 +134,7 @@
     {/if}
 
     {#snippet actions()}
-      <a class="confirmar__otro" href="/auth/registro">Usar otro correo</a>
+      <a class="confirmar__otro" href="/auth/registro">{t('comun.usarOtroCorreo')}</a>
     {/snippet}
   </FormPanel>
 </AccesoPagina>

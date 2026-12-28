@@ -27,9 +27,20 @@
     appearance?: 'list' | 'buttons';
     items: MenuItem[];
   };
+
+  /** Una elección al final del menú, en una fila: nombre a la izquierda y opciones a la derecha. */
+  export type MenuChoice = {
+    label: string;
+    value: string;
+    /** `lang`: la opción está escrita en otro idioma. */
+    options: { value: string; label: string; lang?: string }[];
+    /** Se llama después de cerrar el menú, también si se elige la opción que ya estaba. */
+    onselect: (value: string) => void;
+  };
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { tick, type Snippet } from 'svelte';
   import Button, { type ButtonSize, type ButtonVariant } from './Button.svelte';
   import Icon from './Icon.svelte';
@@ -73,6 +84,8 @@
     fullscreen?: boolean;
     /** Contenido fijo sobre los grupos (la cenefa de la cuenta). No recibe foco. */
     header?: Snippet;
+    /** Fila de elección al final (el idioma del sitio). */
+    choice?: MenuChoice;
     /** Distancia al disparador y a los bordes (8 por defecto, anchoredLayer). */
     gutter?: number;
     /**
@@ -100,6 +113,7 @@
     presentation = 'popover',
     fullscreen = false,
     header,
+    choice,
     gutter,
     anchor,
     disabled = false,
@@ -115,11 +129,13 @@
   /** Qué elemento recibe el foco al abrir: ↑ abre en el último (APG). */
   let openAt = $state<'first' | 'last'>('first');
 
-  const name = $derived(label ?? buttonLabel ?? 'Más opciones');
+  const name = $derived(label ?? buttonLabel ?? t('ui.masOpciones'));
   const sections = $derived<MenuGroup[]>(groups ?? [{ items }]);
   const flat = $derived(sections.flatMap((section) => section.items));
   const initialIndex = $derived.by(() => {
     const enabled = flat.map((item, index) => (isEnabled(item) ? index : -1)).filter((index) => index >= 0);
+    // Con una elección al final, el último es su opción marcada.
+    if (openAt === 'last' && choice) return -1;
     return (openAt === 'last' ? enabled.at(-1) : enabled[0]) ?? -1;
   });
 
@@ -192,15 +208,30 @@
     }
   }
 
+  async function choose(value: string) {
+    close();
+    await tick();
+    choice?.onselect(value);
+  }
+
   function menuItems() {
     // Los deshabilitados también se recorren (APG): se leen, pero no se activan.
-    return Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    // La elección es una sola parada: ↑/↓ entran por la opción marcada y ←/→ pasan a las otras.
+    return Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"][aria-checked="true"]') ?? []);
   }
 
   function onMenuKeydown(event: KeyboardEvent) {
     const entries = menuItems();
     if (!entries.length) return;
-    const current = entries.indexOf(document.activeElement as HTMLElement);
+    const active = document.activeElement as HTMLElement;
+    const radios = Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []);
+    const radio = radios.indexOf(active);
+    if (radio >= 0 && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      event.preventDefault();
+      radios[(radio + (event.key === 'ArrowRight' ? 1 : -1) + radios.length) % radios.length].focus();
+      return;
+    }
+    const current = radio >= 0 ? entries.findIndex((entry) => radios.includes(entry)) : entries.indexOf(active);
     let next: number | null = null;
     if (event.key === 'ArrowDown') next = (current + 1) % entries.length;
     else if (event.key === 'ArrowUp') next = (current - 1 + entries.length) % entries.length;
@@ -344,6 +375,27 @@
           {/each}
         </div>
       {/each}
+      {#if choice}
+        <div class="ui-menu__choice" role="group" aria-label={choice.label}>
+          <span class="ui-menu__choice-label" aria-hidden="true">{choice.label}</span>
+          <div class="ui-menu__choice-options" role="none">
+            {#each choice.options as option (option.value)}
+              <button
+                type="button"
+                class="ui-menu__choice-option"
+                role="menuitemradio"
+                tabindex="-1"
+                lang={option.lang}
+                aria-checked={option.value === choice.value}
+                data-menu-initial={openAt === 'last' && option.value === choice.value ? '' : undefined}
+                onclick={() => choose(option.value)}
+              >
+                <span class="ui-menu__choice-text">{option.label}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
       </div>
     </div>
   {/if}
@@ -512,6 +564,55 @@
   }
   .ui-menu__group--buttons .ui-menu__item--lead:hover,
   .ui-menu__group--buttons .ui-menu__item--lead:focus-visible { border-color: var(--color-acento-hover); background: var(--color-acento-hover); }
+
+  /* Elección (el idioma): una fila con el aspecto de SegmentedControl. La caja mide
+     --control-h-sm y cada opción conserva los 44 de área táctil. */
+  .ui-menu__choice {
+    --choice-pad: calc((var(--target-touch) - var(--control-h-sm)) / 2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+    padding: var(--space-1) var(--space-3) 0;
+    border-top: 1px solid var(--color-linea);
+  }
+  .ui-menu__choice-label { color: var(--color-texto); font-size: var(--text-sm); font-weight: 500; }
+  .ui-menu__choice-options { position: relative; display: flex; flex: none; }
+  .ui-menu__choice-options::before {
+    content: '';
+    position: absolute;
+    inset: var(--choice-pad) 0;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+  }
+  .ui-menu__choice-option {
+    display: flex;
+    align-items: center;
+    height: var(--target-touch);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-texto-medio);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .ui-menu__choice-text {
+    display: flex;
+    align-items: center;
+    height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+  }
+  .ui-menu__choice-option:hover { color: var(--color-texto); }
+  .ui-menu__choice-option[aria-checked='true'] { color: var(--color-texto); }
+  .ui-menu__choice-option[aria-checked='true'] .ui-menu__choice-text { background: var(--color-superficie-2); }
+  .ui-menu__choice-option:focus-visible { outline: none; }
+  .ui-menu__choice-option:focus-visible .ui-menu__choice-text { box-shadow: inset 0 0 0 2px var(--focus-ring-color); }
 
   /* El chevron del disparador apunta hacia el panel abierto. */
   .ui-menu--panel :global(.ui-menu__trigger > .ui-icon:last-child) { transition: transform var(--motion-fast) var(--ease-standard); }

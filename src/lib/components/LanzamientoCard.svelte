@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Tarjeta de lanzamiento (U8). Piezas compartidas con la fila del modo lista
   // (LanzamientoFila): PortadaRadar, CreditLine, DatosLanzamiento,
   // GenerosLanzamiento y CompartirLanzamiento.
@@ -51,7 +52,7 @@
 
     <div class="card__cabecera">
       <h3 class="card__titulo">
-        <a class="card__titulo-enlace" {href} title={datos.title} aria-label={`Abrir ${datos.title || 'lanzamiento'}`} onclick={onTitleClick}>{datos.title}</a>
+        <a class="card__titulo-enlace" {href} title={datos.title} aria-label={t('ficha.abrir', { titulo: datos.title || t('ficha.lanzamientoMin') })} onclick={onTitleClick}>{datos.title}</a>
       </h3>
       <CompartirLanzamiento slug={datos.slug} />
     </div>

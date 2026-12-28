@@ -6,11 +6,11 @@ export const RADAR_AXES = ['experimental', 'denso', 'sintetico', 'bailable', 'ra
 export type RadarAxis = (typeof RADAR_AXES)[number];
 export type ContributionRadar = Record<RadarAxis, number>;
 export const RADAR_LABELS: Record<RadarAxis, string> = {
-  experimental: 'Experimental',
-  denso: 'Denso',
-  sintetico: 'Sintético',
-  bailable: 'Bailable',
-  rapido: 'Rápido'
+  get experimental() { return t('radar.experimental'); },
+  get denso() { return t('radar.denso'); },
+  get sintetico() { return t('radar.sintetico'); },
+  get bailable() { return t('radar.bailable'); },
+  get rapido() { return t('radar.rapido'); }
 };
 
 export type ReleaseTypeSlug = 'album' | 'ep' | 'single' | 'compilado' | 'sample-pack';
@@ -77,37 +77,37 @@ interface ErrorCopy {
   text: (detail: string) => string;
 }
 
-const quoted = (detail: string) => (detail ? `«${detail}»` : 'Ese valor');
+const quoted = (detail: string) => (detail ? `«${detail}»` : t('sugerir.eseValor'));
 
 // Mensajes de los RPC v3 (campo `message` del error). Los que traen un valor lo mandan en `details`.
 const ERRORS: Record<string, ErrorCopy> = {
-  genre_not_selectable: { field: 'genres', text: (d) => `${quoted(d)} no está en la lista de géneros.` },
-  country_not_selectable: { field: 'countries', text: (d) => `${quoted(d)} no está en la lista de países.` },
-  genres_required: { field: 'genres', text: () => 'Elige al menos un género.' },
-  countries_required: { field: 'countries', text: () => 'Elige al menos un país.' },
-  label_required: { field: 'label', text: () => 'El sello es obligatorio. Si es autoeditado, elige «Independiente».' },
-  label_invalid: { field: 'label', text: () => 'El sello tiene hasta 160 caracteres.' },
-  title_required: { field: 'title', text: () => 'El título es obligatorio.' },
-  title_invalid: { field: 'title', text: () => 'El título tiene hasta 300 caracteres.' },
-  primary_artists_required: { field: 'primary_artists', text: () => 'Añade al menos un artista principal.' },
-  primary_artists_invalid: { field: 'primary_artists', text: () => 'Cada artista tiene de 1 a 160 caracteres.' },
-  collaborators_invalid: { field: 'collaborators', text: () => 'Cada artista tiene de 1 a 160 caracteres.' },
-  credit_in_both_groups: { field: 'collaborators', text: () => 'Un artista no puede ser principal y colaborador a la vez.' },
-  release_type_required: { field: 'release_type', text: () => 'Confirma el tipo de lanzamiento.' },
-  release_type_invalid: { field: 'release_type', text: () => 'Ese tipo de lanzamiento no existe.' },
-  release_date_required: { field: 'release_date', text: () => 'La fecha de lanzamiento es obligatoria.' },
-  release_date_invalid: { field: 'release_date', text: () => 'La fecha no es válida.' },
-  radar_invalid: { field: 'radar', text: () => 'El radar lleva los cinco ejes, de 0 a 5.' },
-  team_note_invalid: { field: 'team_note', text: () => 'La nota tiene hasta 4000 caracteres.' },
-  cover_url_invalid: { field: 'cover_url', text: () => 'La portada usa una URL HTTPS.' },
-  field_not_allowed: { field: null, text: () => 'Solo admin cambia la reseña y la portada.' },
-  contribution_taken: { field: null, text: () => 'El equipo ya está revisando esta propuesta y ya no se puede editar.' },
+  genre_not_selectable: { field: 'genres', text: (d) => t('sugerir.noEstaEnGeneros', { valor: quoted(d) }) },
+  country_not_selectable: { field: 'countries', text: (d) => t('sugerir.noEstaEnPaises', { valor: quoted(d) }) },
+  genres_required: { field: 'genres', text: () => t('sugerir.eligeAlMenosUnGenero') },
+  countries_required: { field: 'countries', text: () => t('sugerir.eligeAlMenosUnPais') },
+  label_required: { field: 'label', text: () => t('sugerir.elSelloEsObligatorioSiEs') },
+  label_invalid: { field: 'label', text: () => t('sugerir.elSelloTieneHasta160Caracteres') },
+  title_required: { field: 'title', text: () => t('sugerir.elTituloEsObligatorio') },
+  title_invalid: { field: 'title', text: () => t('sugerir.elTituloTieneHasta300Caracteres') },
+  primary_artists_required: { field: 'primary_artists', text: () => t('sugerir.anadeAlMenosUnArtistaPrincipal') },
+  primary_artists_invalid: { field: 'primary_artists', text: () => t('sugerir.cadaArtistaTieneDe1A') },
+  collaborators_invalid: { field: 'collaborators', text: () => t('sugerir.cadaArtistaTieneDe1A') },
+  credit_in_both_groups: { field: 'collaborators', text: () => t('sugerir.unArtistaNoPuedeSerPrincipal') },
+  release_type_required: { field: 'release_type', text: () => t('sugerir.confirmaElTipoDeLanzamiento') },
+  release_type_invalid: { field: 'release_type', text: () => t('sugerir.eseTipoDeLanzamientoNoExiste') },
+  release_date_required: { field: 'release_date', text: () => t('sugerir.laFechaDeLanzamientoEsObligatoria') },
+  release_date_invalid: { field: 'release_date', text: () => t('sugerir.laFechaNoEsValida') },
+  radar_invalid: { field: 'radar', text: () => t('sugerir.elRadarLlevaLosCincoEjes') },
+  team_note_invalid: { field: 'team_note', text: () => t('sugerir.laNotaTieneHasta4000Caracteres') },
+  cover_url_invalid: { field: 'cover_url', text: () => t('sugerir.laPortadaUsaUnaUrlHttps') },
+  field_not_allowed: { field: null, text: () => t('sugerir.soloAdminCambiaLaResenaY') },
+  contribution_taken: { field: null, text: () => t('sugerir.elEquipoYaEstaRevisandoEsta') },
   contribution_version_conflict: {
     field: null,
-    text: () => 'Alguien guardó esta propuesta después de que la abriste. Recarga para ver la versión actual.'
+    text: () => t('sugerir.alguienGuardoEstaPropuestaDespuesDe')
   },
-  payload_invalid: { field: null, text: () => 'La propuesta no tiene el formato esperado.' },
-  payload_version_invalid: { field: null, text: () => 'La propuesta no tiene el formato esperado.' }
+  payload_invalid: { field: null, text: () => t('sugerir.laPropuestaNoTieneElFormato') },
+  payload_version_invalid: { field: null, text: () => t('sugerir.laPropuestaNoTieneElFormato') }
 };
 
 export interface ContributionError {
@@ -152,3 +152,4 @@ export function radarSummary(value: Partial<Record<RadarAxis, unknown>> | null |
   if (!radar || RADAR_AXES.every((axis) => !radar[axis])) return '';
   return RADAR_AXES.map((axis) => `${RADAR_LABELS[axis]} ${radar[axis] || '—'}`).join(' · ');
 }
+import { t } from '../i18n/index.ts';

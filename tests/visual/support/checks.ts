@@ -28,6 +28,28 @@ export const horizontalOffenders = (page: Page) =>
     return out.slice(0, 8);
   });
 
+/**
+ * Español que queda en una vista en portugués: textos, nombres accesibles, ayudas y títulos con una
+ * palabra o un signo que el portugués no tiene. Se saltan los datos (títulos, biografías, avisos en
+ * otro idioma): lo que está dentro de un elemento con otro `lang` y lo que pase por `datos`.
+ */
+export const spanishLeft = (page: Page, datos: string[]) =>
+  page.evaluate((datos) => {
+    const marca = /[¿¡ñ]|(^|[^\p{L}])(el|los|las|del|una|unos|y|con|sin|en|más|tu|tus|qué|cómo|aquí|correo|contraseña|lanzamientos?|cerrar|volver|sello|género|independiente)(?=$|[^\p{L}])/iu;
+    const out = new Set<string>();
+    const mirar = (texto: string | null | undefined) => {
+      const limpio = texto?.replace(/\s+/g, ' ').trim();
+      if (limpio && marca.test(limpio) && !datos.some((dato) => limpio.includes(dato))) out.add(limpio.slice(0, 90));
+    };
+    mirar(document.title);
+    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+      if (el.closest('script, style, svg') || el.closest('[lang]')?.getAttribute('lang') !== document.documentElement.lang) continue;
+      for (const nodo of el.childNodes) if (nodo.nodeType === 3) mirar(nodo.textContent);
+      for (const nombre of ['aria-label', 'title', 'placeholder', 'alt', 'aria-description']) mirar(el.getAttribute(nombre));
+    }
+    return [...out];
+  }, datos);
+
 /** Palabras cortadas por la mitad: un texto cuya palabra más ancha no cabe en su caja y se parte. */
 export const brokenWords = (page: Page) =>
   page.evaluate(() => {

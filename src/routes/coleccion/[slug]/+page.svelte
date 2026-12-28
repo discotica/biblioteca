@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Colección (U14; U32, tablero G2: cabecera de ficha con cenefa y la columna
   // Curada por, Lanzamientos y Visibilidad). Acciones explícitas arriba (compartir, editar, eliminar),
   // grilla o lista recordada, sin notas visibles y, para el dueño, orden manual
@@ -93,7 +94,7 @@
   // U31: también para el dueño. Sus colecciones viven en su perfil.
   const crumbs = $derived([
     { label: `@${owner.username}`, href: `/perfil/${owner.username}` },
-    { label: 'Colecciones', href: `/perfil/${owner.username}#colecciones` },
+    { label: t('comun.colecciones'), href: `/perfil/${owner.username}#colecciones` },
     { label: crate.name }
   ]);
 
@@ -117,7 +118,7 @@
 
   async function share() {
     if (!(await copyLink(enlaceColeccion(crate, owner.username)))) {
-      notice = { tone: 'error', text: 'No pudimos copiar el enlace. Copia la dirección del navegador.' };
+      notice = { tone: 'error', text: t('colecciones.noPudimosCopiarElEnlaceCopia') };
       return;
     }
     copied = true;
@@ -159,10 +160,10 @@
       const result = await reordenarItems(crate.id, next.map((item) => item.id));
       if (result.ok) return;
       if (result.motivo === 'coleccion-cambio') {
-        await reload('La colección cambió en otra ventana. Cargamos el orden actual; vuelve a mover lo que necesites.');
+        await reload(t('colecciones.laColeccionCambioEnOtraVentana'));
       } else {
         items = previous;
-        notice = { tone: 'error', text: 'No pudimos guardar el orden. Vuelve a intentarlo.' };
+        notice = { tone: 'error', text: t('colecciones.noPudimosGuardarElOrdenVuelve') };
       }
     });
   }
@@ -171,7 +172,7 @@
   async function remove(item: CrateItem) {
     const index = items.findIndex((candidate) => candidate.id === item.id);
     if (!(await quitarItem(crate.id, item.id))) {
-      notice = { tone: 'error', text: 'No pudimos quitarlo. Vuelve a intentarlo.' };
+      notice = { tone: 'error', text: t('colecciones.noPudimosQuitarloVuelveAIntentarlo') };
       return;
     }
     items = items.filter((candidate) => candidate.id !== item.id);
@@ -185,12 +186,12 @@
     removed = null;
     const added = await agregarItem(crate.id, item.lanzamiento_slug, item.release_id ?? undefined, item.note ?? undefined);
     if (!added.ok && !added.yaExiste) {
-      notice = { tone: 'error', text: 'No pudimos devolverlo a la colección.' };
+      notice = { tone: 'error', text: t('colecciones.noPudimosDevolverloALaColeccion') };
       return;
     }
     // El alta vuelve al final (D1): se recoloca donde estaba.
     const fresh = await obtenerItemsOrdenados(crate.id).catch(() => null);
-    if (!fresh) return reload('Recargamos la colección.');
+    if (!fresh) return reload(t('colecciones.recargamosLaColeccion'));
     const restored = fresh.items.find((candidate) =>
       item.release_id ? candidate.release_id === item.release_id : candidate.lanzamiento_slug === item.lanzamiento_slug
     );
@@ -203,11 +204,11 @@
     order.splice(Math.min(index, order.length), 0, restored);
     items = order;
     const result = await reordenarItems(crate.id, order.map((candidate) => candidate.id));
-    if (!result.ok) await reload('Lo devolvimos al final de la colección.');
+    if (!result.ok) await reload(t('colecciones.loDevolvimosAlFinalDeLa'));
   }
 
-  const removedName = $derived(removed ? removed.release?.title ?? 'El lanzamiento' : '');
-  const releaseName = (item: CrateItem) => releases.get(item.id)?.title ?? 'Lanzamiento no disponible';
+  const removedName = $derived(removed ? removed.release?.title ?? t('colecciones.elLanzamiento') : '');
+  const releaseName = (item: CrateItem) => releases.get(item.id)?.title ?? t('colecciones.lanzamientoNoDisponible');
 </script>
 
 <svelte:head>
@@ -221,14 +222,14 @@
         variant="secondary"
         icon={copied ? 'check' : undefined}
         disabled={!crate.is_public}
-        title={crate.is_public ? undefined : 'Es privada: hazla pública para compartirla'}
+        title={crate.is_public ? undefined : t('colecciones.esPrivadaHazlaPublicaParaCompartirla')}
         onclick={share}
-      >{copied ? 'Copiado' : 'Compartir'}</Button>
+      >{copied ? t('colecciones.copiado') : t('comun.compartir')}</Button>
       {#if esDueno}
-        <Button variant="secondary" onclick={() => (formOpen = true)}>Editar</Button>
-        <Button variant="destructive" onclick={() => (deleteOpen = true)}>Eliminar</Button>
+        <Button variant="secondary" onclick={() => (formOpen = true)}>{t('comun.editar')}</Button>
+        <Button variant="destructive" onclick={() => (deleteOpen = true)}>{t('comun.eliminar')}</Button>
       {/if}
-      <span class="sr-only" role="status">{copied ? 'Enlace copiado' : ''}</span>
+      <span class="sr-only" role="status">{copied ? t('comun.enlaceCopiado') : ''}</span>
     </div>
   {/snippet}
 </FichaCabecera>
@@ -237,8 +238,8 @@
 
   {#if removed}
     <Notice tone="info" class="collection-notice">
-      «{removedName}» ya no está en la colección.
-      {#snippet actions()}<Button variant="secondary" size="sm" onclick={undoRemove}>Deshacer</Button>{/snippet}
+      {t('colecciones.yaNoEsta', { titulo: removedName })}
+      {#snippet actions()}<Button variant="secondary" size="sm" onclick={undoRemove}>{t('colecciones.deshacer')}</Button>{/snippet}
     </Notice>
   {:else if notice}
     <Notice tone={notice.tone} class="collection-notice">{notice.text}</Notice>
@@ -247,7 +248,7 @@
   {#if items.length > 0}
     <div class="collection-toolbar">
       <p class="collection-toolbar__hint">
-        {#if canReorder}Arrastra el asa para cambiar el orden.{/if}
+        {#if canReorder}{t('colecciones.arrastraElAsaParaCambiarEl')}{/if}
       </p>
       <ViewToggle bind:value={view} context={VIEW_CONTEXT} />
     </div>
@@ -255,15 +256,15 @@
 
   {#if items.length === 0}
     <EmptyState
-      message="Esta colección está vacía."
-      detail={esDueno ? 'Añade lanzamientos desde su ficha, con «Añadir a colección».' : undefined}
-      actionLabel={esDueno ? 'Explorar el catálogo' : undefined}
+      message={t('colecciones.estaColeccionEstaVacia')}
+      detail={esDueno ? t('colecciones.anadeLanzamientosDesdeSuFichaCon') : undefined}
+      actionLabel={esDueno ? t('colecciones.explorarElCatalogo') : undefined}
       actionHref={esDueno ? '/' : undefined}
     />
   {:else if loadError}
-    <ErrorState message="No pudimos cargar los lanzamientos de esta colección." onaction={loadReleases} />
+    <ErrorState message={t('colecciones.noPudimosCargarLosLanzamientosDe')} onaction={loadReleases} />
   {:else if loading}
-    <LoadingIndicator label="Cargando lanzamientos" />
+    <LoadingIndicator label={t('colecciones.cargandoLanzamientos')} />
     <div class={view === 'grid' ? 'lanzamientos-grilla' : 'lanzamientos-lista'} aria-hidden="true">
       {#each visible as item (item.id)}<Skeleton variant={view === 'grid' ? 'card' : 'row'} />{/each}
     </div>
@@ -275,7 +276,7 @@
             items={visible}
             key={(item) => item.id}
             itemLabel={releaseName}
-            label={`Orden de «${crate.name}»`}
+            label={t('colecciones.ordenDe', { nombre: crate.name })}
             layout={view === 'grid' ? 'grid' : 'list'}
             listClass={view === 'grid' ? 'lanzamientos-grilla' : 'lanzamientos-lista'}
             bare
@@ -285,14 +286,14 @@
           </Sortable>
         {/key}
       {:else}
-        <ul class={view === 'grid' ? 'lanzamientos-grilla' : 'lanzamientos-lista'} aria-label={`Lanzamientos de «${crate.name}»`}>
+        <ul class={view === 'grid' ? 'lanzamientos-grilla' : 'lanzamientos-lista'} aria-label={t('colecciones.lanzamientosDe', { nombre: crate.name })}>
           {#each visible as entry (entry.id)}<li class="collection-cell">{@render collectionItem(entry)}</li>{/each}
         </ul>
       {/if}
     </div>
     {#if totalPages > 1}
       <div class="collection-pagination">
-        <Pagination page={pageNumber} {totalPages} label="Paginación de la colección" onchange={goToPage} />
+        <Pagination page={pageNumber} {totalPages} label={t('colecciones.paginacionDeLaColeccion')} onchange={goToPage} />
       </div>
     {/if}
   {/if}
@@ -309,14 +310,14 @@
       {/if}
     {:else}
       <div class="collection-missing">
-        <p>Este lanzamiento ya no está en el catálogo.</p>
+        <p>{t('colecciones.esteLanzamientoYaNoEstaEn')}</p>
       </div>
     {/if}
     {#if esDueno}
       <span class="collection-item__remove">
         <IconButton
           icon="cerrar"
-          label={`Quitar «${releaseName(entry)}» de la colección`}
+          label={t('colecciones.quitarDeLaColeccion', { titulo: releaseName(entry) })}
           size="sm"
           variant={view === 'grid' ? 'secondary' : 'ghost'}
           tooltipAlign="end"
@@ -339,7 +340,7 @@
     {crate}
     onsaved={(saved) => {
       crate = { ...crate, name: saved.name, description: saved.description, is_public: saved.is_public };
-      notice = { tone: 'success', text: 'Guardamos los cambios.' };
+      notice = { tone: 'success', text: t('comun.guardamosLosCambios') };
     }}
   />
   <DeleteCollectionDialog

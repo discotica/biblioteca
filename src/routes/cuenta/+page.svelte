@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Editar perfil (U33, tablero M): lo que ve la gente. Cenefa pequeña con
   // «@usuario», nombre para mostrar, sobre ti y redes. Correo, contraseña y
   // novedades viven en /cuenta/ajustes.
@@ -46,7 +47,7 @@
       socialAvailable = result.socialAvailable;
       fillForm(result.profile);
     } catch {
-      loadError = 'No pudimos cargar tu cuenta.';
+      loadError = t('cuenta.noPudimosCargarTuCuenta');
     }
   }
 
@@ -69,15 +70,15 @@
       });
       if (result.ok) {
         fillForm(result.profile);
-        message = { tone: 'success', text: 'Guardamos los cambios.' };
+        message = { tone: 'success', text: t('comun.guardamosLosCambios') };
       } else {
         socialErrors = result.errors;
-        message = { tone: 'error', text: 'Revisa las redes marcadas.' };
+        message = { tone: 'error', text: t('cuenta.revisaLasRedesMarcadas') };
         await tick();
         document.querySelector<HTMLElement>('.cuenta-form [aria-invalid="true"]')?.focus();
       }
     } catch {
-      message = { tone: 'error', text: 'No pudimos guardar los cambios. Vuelve a intentarlo.' };
+      message = { tone: 'error', text: t('comun.noPudimosGuardarLosCambiosVuelve') };
     } finally {
       saving = false;
     }
@@ -85,42 +86,42 @@
 </script>
 
 <svelte:head>
-  <title>Editar perfil — Biblioteca Discótica</title>
+  <title>{t('cuenta.editarPerfilBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <AccesoPagina contenedor="narrow" alinea="arriba">
-  <h1 class="sr-only">Editar perfil</h1>
+  <h1 class="sr-only">{t('comun.editarPerfil')}</h1>
   {#if loadError}
     <FormPanel size="wide">
       <Notice tone="error">
         {loadError}
-        {#snippet actions()}<Button variant="secondary" size="sm" onclick={load}>Reintentar</Button>{/snippet}
+        {#snippet actions()}<Button variant="secondary" size="sm" onclick={load}>{t('comun.reintentar')}</Button>{/snippet}
       </Notice>
     </FormPanel>
   {:else if !profile}
     <FormPanel size="wide">
-      <p class="cuenta-carga" role="status">Cargando tu cuenta…</p>
+      <p class="cuenta-carga" role="status">{t('cuenta.cargandoTuCuenta')}</p>
     </FormPanel>
   {:else}
-    <FormPanel as="form" size="wide" class="cuenta-form" onsubmit={save} novalidate aria-label="Editar perfil">
+    <FormPanel as="form" size="wide" class="cuenta-form" onsubmit={save} novalidate aria-label={t('comun.editarPerfil')}>
       <Cenefa nombre={profile.username} {rol} alto={96} velo={false} class="cuenta-cenefa">
         <div class="cuenta-cenefa__velo" aria-hidden="true"></div>
         <p class="cuenta-cenefa__nombre">@{profile.username}</p>
       </Cenefa>
 
       <Field
-        label="Nombre para mostrar"
+        label={t('comun.nombreParaMostrar')}
         name="display_name"
         autocomplete="name"
         maxlength={60}
         optional
         bind:value={displayName}
-        hint="Si lo dejas vacío, se muestra tu usuario."
+        hint={t('comun.siLoDejasVacioSeMuestra')}
       />
-      <Textarea label="Sobre ti" name="bio" optional maxlength={280} rows={3} bind:value={bio} />
+      <Textarea label={t('cuenta.sobreTi')} name="bio" optional maxlength={280} rows={3} bind:value={bio} />
 
       {#if socialAvailable}
-        <FormSection id="redes" legend="Redes" optional description="Aparecen en tu perfil. Deja un campo vacío para quitar esa red.">
+        <FormSection id="redes" legend={t('comun.redes')} optional description={t('cuenta.aparecenEnTuPerfilDejaUn')}>
           <SocialFields bind:values={social} errors={socialErrors} />
         </FormSection>
       {/if}
@@ -128,7 +129,7 @@
       {#if message}<Notice tone={message.tone}>{message.text}</Notice>{/if}
 
       {#snippet actions()}
-        <Button type="submit" size="form" block loading={saving}>Guardar cambios</Button>
+        <Button type="submit" size="form" block loading={saving}>{t('comun.guardarCambios')}</Button>
       {/snippet}
     </FormPanel>
   {/if}

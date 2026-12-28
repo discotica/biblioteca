@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+
 export const RELEASE_TYPES = ['Álbum', 'EP', 'Single', 'Compilado', 'Sample Pack'] as const;
 
 export type ReleaseType = (typeof RELEASE_TYPES)[number];
@@ -297,7 +299,7 @@ export function findArtistCredit(release: Release, slug: string): ArtistCredit |
   return allArtistCredits(release).find((credit) => (credit.slug || slugifyReleaseIdentity(credit.name)) === wanted) ?? null;
 }
 
-export const VARIOUS_ARTISTS_LABEL = 'Varios artistas';
+export const variousArtistsLabel = () => t('ficha.variosArtistas');
 
 export interface ReleaseCreditSummary {
   /** true solo cuando el tipo es Compilado; nunca por número de artistas. */
@@ -327,14 +329,14 @@ export function summarizeReleaseCredits(release: Pick<Release, 'releaseType' | '
   const various = release.releaseType === 'Compilado';
   const names = primary.length ? primary : collaborators;
   const moreCount = primary.length ? collaborators.length : 0;
-  const moreLabel = moreCount > 0 ? `y ${moreCount} más` : '';
+  const moreLabel = moreCount > 0 ? t('ficha.yNMas', { n: moreCount }) : '';
   const joined = names.map((credit) => credit.name).join(', ');
   return {
     various,
     names,
     moreCount,
     moreLabel,
-    label: various ? VARIOUS_ARTISTS_LABEL : [joined, moreLabel].filter(Boolean).join(' '),
+    label: various ? variousArtistsLabel() : [joined, moreLabel].filter(Boolean).join(' '),
     credits
   };
 }

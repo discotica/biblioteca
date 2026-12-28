@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tPartes } from '$lib/i18n';
   // Ajustes (U33, tablero M): lo privado de la cuenta. Correo, contraseña y
   // novedades por correo. La lógica de correo y contraseña es la de siempre
   // (U12): mismas llamadas a Auth, mismos avisos.
@@ -41,7 +42,7 @@
   // replaceState necesita el router iniciado: en una carga directa onMount corre antes.
   afterNavigate(({ to }) => {
     if (to?.url.searchParams.get('aviso') !== 'correo') return;
-    arrivalNotice = 'Confirmamos el enlace. Si también te llegó un correo a la otra dirección, ábrelo para terminar el cambio.';
+    arrivalNotice = t('cuenta.confirmamosElEnlaceSiTambienTe');
     const url = new URL(to.url);
     url.searchParams.delete('aviso');
     replaceState(url, {});
@@ -54,7 +55,7 @@
       newsletterReady = true;
     } catch {
       // Sin el perfil, el resto de Ajustes sigue funcionando; solo falta la casilla.
-      newsletterMessage = { tone: 'error', text: 'No pudimos cargar tus preferencias de correo.' };
+      newsletterMessage = { tone: 'error', text: t('cuenta.noPudimosCargarTusPreferenciasDe') };
     }
   });
 
@@ -66,10 +67,10 @@
     try {
       await updateOwnNewsletterOptIn(data.userId, next);
       newsletterOptIn = next;
-      newsletterMessage = { tone: 'success', text: 'Guardamos tu preferencia.' };
+      newsletterMessage = { tone: 'success', text: t('cuenta.guardamosTuPreferencia') };
     } catch {
       newsletterOptIn = !next;
-      newsletterMessage = { tone: 'error', text: 'No pudimos guardar tu preferencia. Vuelve a intentarlo.' };
+      newsletterMessage = { tone: 'error', text: t('cuenta.noPudimosGuardarTuPreferenciaVuelve') };
     } finally {
       savingNewsletter = false;
     }
@@ -81,11 +82,11 @@
     emailMessage = null;
     const target = newEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
-      emailError = 'Revisa el formato del correo.';
+      emailError = t('comun.revisaElFormatoDelCorreo');
       return;
     }
     if (target === data.email.toLowerCase()) {
-      emailError = 'Ese ya es tu correo.';
+      emailError = t('cuenta.eseYaEsTuCorreo');
       return;
     }
     savingEmail = true;
@@ -101,8 +102,8 @@
         tone: 'error',
         text:
           error.status === 429 || error.code?.startsWith('over_')
-            ? 'Espera unos minutos antes de pedir otro cambio.'
-            : 'No pudimos pedir el cambio. Vuelve a intentarlo.'
+            ? t('cuenta.esperaUnosMinutosAntesDePedir')
+            : t('cuenta.noPudimosPedirElCambioVuelve')
       };
       return;
     }
@@ -110,7 +111,7 @@
     newEmail = '';
     emailMessage = {
       tone: 'success',
-      text: 'Te enviamos un enlace para confirmar el cambio. Puede llegar a tu correo actual y al nuevo: ábrelo en los dos.'
+      text: t('cuenta.teEnviamosUnEnlaceParaConfirmar')
     };
   }
 
@@ -118,8 +119,8 @@
     event.preventDefault();
     passwordMessage = null;
     passwordErrors = {
-      password: passwordValid ? undefined : 'La contraseña necesita 8 caracteres o más.',
-      confirm: confirmPassword === password ? undefined : 'Las contraseñas no coinciden.'
+      password: passwordValid ? undefined : t('comun.laContrasenaNecesita8CaracteresO'),
+      confirm: confirmPassword === password ? undefined : t('comun.lasContrasenasNoCoinciden')
     };
     if (passwordErrors.password || passwordErrors.confirm) return;
     savingPassword = true;
@@ -130,56 +131,57 @@
         tone: 'error',
         text:
           error.code === 'same_password'
-            ? 'La contraseña nueva tiene que ser distinta de la actual.'
+            ? t('cuenta.laContrasenaNuevaTieneQueSer')
             : error.code === 'weak_password'
-              ? 'Esa contraseña es demasiado fácil de adivinar. Prueba con otra.'
+              ? t('comun.esaContrasenaEsDemasiadoFacilDe')
               : error.code === 'reauthentication_needed'
-                ? 'Por seguridad, cámbiala con "Olvidé mi contraseña": te enviamos un enlace a tu correo.'
-                : 'No pudimos cambiar la contraseña. Vuelve a intentarlo.'
+                ? t('cuenta.porSeguridadCambialaConOlvideMi')
+                : t('cuenta.noPudimosCambiarLaContrasenaVuelve')
       };
       return;
     }
     password = '';
     confirmPassword = '';
-    passwordMessage = { tone: 'success', text: 'Tu contraseña cambió.' };
+    passwordMessage = { tone: 'success', text: t('cuenta.tuContrasenaCambio') };
   }
+  const cambioPendiente = tPartes('cuenta.cambioPendiente', 'correo');
 </script>
 
 <svelte:head>
-  <title>Ajustes — Biblioteca Discótica</title>
+  <title>{t('cuenta.ajustesBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <AccesoPagina contenedor="narrow" alinea="arriba">
   <FormPanel size="wide">
-    <AccesoTitulo titulo="Ajustes" />
+    <AccesoTitulo titulo={t('comun.ajustes')} />
     {#if arrivalNotice}<Notice tone="success">{arrivalNotice}</Notice>{/if}
 
     <form class="ajustes__bloque" onsubmit={changeEmail} novalidate aria-labelledby="ajustes-correo">
-      <h2 class="ajustes__titulo" id="ajustes-correo">Correo</h2>
-      <Field label="Correo actual" name="current-email" value={data.email} readonly />
+      <h2 class="ajustes__titulo" id="ajustes-correo">{t('comun.correo')}</h2>
+      <Field label={t('cuenta.correoActual')} name="current-email" value={data.email} readonly />
       {#if pendingEmail}
-        <p class="ajustes__pendiente">Cambio pendiente a <strong>{pendingEmail}</strong>. Confírmalo desde el enlace que te enviamos.</p>
+        <p class="ajustes__pendiente">{cambioPendiente[0]}<strong>{pendingEmail}</strong>{cambioPendiente[1]}</p>
       {/if}
-      <Field label="Correo nuevo" type="email" name="new-email" autocomplete="email" bind:value={newEmail} error={emailError} />
+      <Field label={t('cuenta.correoNuevo')} type="email" name="new-email" autocomplete="email" bind:value={newEmail} error={emailError} />
       {#if emailMessage}<Notice tone={emailMessage.tone}>{emailMessage.text}</Notice>{/if}
       <div class="ajustes__accion">
-        <Button type="submit" variant="secondary" loading={savingEmail}>Cambiar correo</Button>
+        <Button type="submit" variant="secondary" loading={savingEmail}>{t('cuenta.cambiarCorreo')}</Button>
       </div>
     </form>
 
     <hr class="ajustes__sep" />
 
     <form class="ajustes__bloque" onsubmit={changePassword} novalidate aria-labelledby="ajustes-contrasena">
-      <h2 class="ajustes__titulo" id="ajustes-contrasena">Contraseña</h2>
+      <h2 class="ajustes__titulo" id="ajustes-contrasena">{t('comun.contrasena')}</h2>
       <PasswordField
-        label="Contraseña nueva"
+        label={t('comun.contrasenaNueva')}
         name="new-password"
         bind:value={password}
         bind:valid={passwordValid}
         error={passwordErrors.password}
       />
       <PasswordField
-        label="Repite la contraseña"
+        label={t('comun.repiteLaContrasena')}
         name="new-password-confirm"
         autocomplete="new-password"
         showRules={false}
@@ -188,7 +190,7 @@
       />
       {#if passwordMessage}<Notice tone={passwordMessage.tone}>{passwordMessage.text}</Notice>{/if}
       <div class="ajustes__accion">
-        <Button type="submit" variant="secondary" loading={savingPassword}>Cambiar contraseña</Button>
+        <Button type="submit" variant="secondary" loading={savingPassword}>{t('cuenta.cambiarContrasena')}</Button>
       </div>
     </form>
 
@@ -200,7 +202,7 @@
         bind:checked={newsletterOptIn}
         disabled={!newsletterReady || savingNewsletter}
         onchange={saveNewsletter}
-      >Quiero recibir novedades de Discótica por correo.</Checkbox>
+      >{t('comun.quieroRecibirNovedadesDeDiscoticaPor')}</Checkbox>
       {#if newsletterMessage}<Notice tone={newsletterMessage.tone}>{newsletterMessage.text}</Notice>{/if}
     </div>
   </FormPanel>

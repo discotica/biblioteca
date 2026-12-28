@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Confirmación de eliminar una colección (U14). Es la única acción sin deshacer.
   import { Button, Dialog, Notice } from '$lib/ui';
   import { eliminarCrate, type Crate } from '$lib/stores/cratesStore';
@@ -27,7 +28,7 @@
     const ok = await eliminarCrate(crate.id);
     deleting = false;
     if (!ok) {
-      error = 'No pudimos eliminarla. Vuelve a intentarlo.';
+      error = t('colecciones.noPudimosEliminarlaVuelveAIntentarlo');
       return;
     }
     const deleted = crate;
@@ -37,16 +38,16 @@
   }
 </script>
 
-<Dialog bind:open title={crate ? `¿Eliminar «${crate.name}»?` : 'Eliminar colección'} size="sm" {onclose}>
+<Dialog bind:open title={crate ? t('colecciones.eliminarPregunta', { nombre: crate.name }) : t('colecciones.eliminarColeccion')} size="sm" {onclose}>
   <p class="delete-text">
-    Se borra la colección.
-    {#if count === 1}Su lanzamiento sigue en el catálogo.{:else if count > 1}Sus {count} lanzamientos siguen en el catálogo.{/if}
-    No se puede deshacer.
+    {t('colecciones.seBorraLaColeccion')}
+    {#if count === 1}{t('colecciones.suLanzamientoSigueEnElCatalogo')}{:else if count > 1}{t('colecciones.susLanzamientosSiguen', { n: count })}{/if}
+    {t('colecciones.noSePuedeDeshacer')}
   </p>
   {#if error}<Notice tone="error">{error}</Notice>{/if}
   {#snippet footer()}
-    <Button variant="secondary" onclick={() => { open = false; onclose?.(); }}>Cancelar</Button>
-    <Button variant="destructive" loading={deleting} onclick={confirm}>Eliminar</Button>
+    <Button variant="secondary" onclick={() => { open = false; onclose?.(); }}>{t('colecciones.cancelar')}</Button>
+    <Button variant="destructive" loading={deleting} onclick={confirm}>{t('comun.eliminar')}</Button>
   {/snippet}
 </Dialog>
 

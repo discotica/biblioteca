@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Página de artista o de sello (U11; U32, tablero G2): migas "Catálogo ›
   // Artista|Sello" sobre la cenefa de la ficha, el nombre y la columna de datos
   // calculada de sus lanzamientos; sin filtros internos, y debajo la barra de
@@ -21,16 +22,16 @@
   import { pageSlice, resultsSummary, totalPagesFor } from '$lib/domain/homeSearchView';
 
   /** Tipo de página: es la última miga. */
-  export let kind: 'Artista' | 'Sello';
+  export let kind: 'artista' | 'sello';
   export let name = '';
   export let releases: any[] = [];
   export let emptyMessage = '';
 
   const ORDERS = [
-    { value: 'fecha-desc', label: 'Más reciente' },
-    { value: 'fecha-asc', label: 'Más antiguo' },
-    { value: 'titulo-asc', label: 'Título A → Z' },
-    { value: 'titulo-desc', label: 'Título Z → A' }
+    { value: 'fecha-desc', label: t('ficha.masReciente') },
+    { value: 'fecha-asc', label: t('ficha.masAntiguo') },
+    { value: 'titulo-asc', label: t('ficha.tituloAZ') },
+    { value: 'titulo-desc', label: t('ficha.tituloZA') }
   ];
 
   const byDate = (direction: 'asc' | 'desc') => (a: any, b: any) =>
@@ -43,7 +44,8 @@
   let activeRelease: any = null;
 
   $: catalog = catalogCrumb($page.url.search);
-  $: datos = kind === 'Artista' ? datosArtista(releases) : datosSello(releases);
+  $: datos = kind === 'artista' ? datosArtista(releases) : datosSello(releases);
+  const kindLabel = kind === 'artista' ? t('comun.artista') : t('comun.sello');
   $: portada = portadaMasReciente(releases);
 
   $: sorted = (() => {
@@ -77,11 +79,11 @@
 </svelte:head>
 
 {#if !sorted.length}
-  <PageLayout breadcrumbs={[catalog, { label: kind }]} title={name}>
-    <EmptyState message={emptyMessage} actionLabel="Volver al catálogo" actionHref={catalog.href} />
+  <PageLayout breadcrumbs={[catalog, { label: kindLabel }]} title={name}>
+    <EmptyState message={emptyMessage} actionLabel={t('comun.volverAlCatalogo')} actionHref={catalog.href} />
   </PageLayout>
 {:else}
-  <FichaCabecera nombre={name} {portada} {datos} breadcrumbs={[catalog, { label: kind }]} />
+  <FichaCabecera nombre={name} {portada} {datos} breadcrumbs={[catalog, { label: kindLabel }]} />
 
   <div class="l-container l-container--wide entity">
     <SearchResultsBar
@@ -103,7 +105,7 @@
 
     <div class="entity__bottom">
       {#if summary}<p class="entity__summary">{summary}</p>{/if}
-      <Pagination page={shownPage} {totalPages} label="Paginación inferior de resultados" onchange={goToPage} />
+      <Pagination page={shownPage} {totalPages} label={t('comun.paginacionInferiorDeResultados')} onchange={goToPage} />
     </div>
   </div>
 {/if}

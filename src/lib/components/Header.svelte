@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { afterNavigate, goto } from '$app/navigation';
+  import { IDIOMAS, NOMBRE_IDIOMA, esIdioma, t } from '$lib/i18n';
+  import { guardarIdioma, idiomaElegido } from '$lib/i18n/cargar';
+  import { onMount, tick } from 'svelte';
+  import { afterNavigate, goto, invalidate } from '$app/navigation';
   import { page } from '$app/stores';
   import { MOBILE_QUERY } from '$lib/ui/breakpoints';
   import Button from '$lib/ui/Button.svelte';
   import IconButton from '$lib/ui/IconButton.svelte';
-  import Menu, { type MenuGroup, type MenuItem } from '$lib/ui/Menu.svelte';
+  import Menu, { type MenuChoice, type MenuGroup, type MenuItem } from '$lib/ui/Menu.svelte';
   import { Cenefa, Huella, type Rol } from '$lib/generative';
   import { supabase } from '$lib/supabase';
   import { user } from '$lib/stores/authStore';
@@ -67,30 +69,30 @@
   $: staff = studioSectionsFor(sessionRole, { adminCatalog: adminCatalogEnabled, editorial: editorialEnabled }).length > 0;
   // Dentro del Estudio, la misma barra con «Volver al catálogo» en su lugar.
   $: studioLink = !staff ? null
-    : toolRoute ? { label: 'Volver al catálogo', href: '/', icon: 'flecha-izquierda' as const }
-    : { label: 'Estudio', href: STUDIO_BASE, icon: 'estudio' as const };
+    : toolRoute ? { label: t('comun.volverAlCatalogo'), href: '/', icon: 'flecha-izquierda' as const }
+    : { label: t('comun.estudio'), href: STUDIO_BASE, icon: 'estudio' as const };
 
   $: suggestionHref = $user ? suggestionReturn : `/auth/login?redirect=${encodeURIComponent(suggestionReturn)}`;
   $: username = ($user?.user_metadata?.username as string | undefined) ?? '';
   $: huellaName = username || $user?.email || '';
-  $: accountName = username ? `@${username}` : 'Tu cuenta';
+  $: accountName = username ? `@${username}` : t('armazon.tuCuenta');
 
   // Panel de cuenta (§3): la fila del perfil, «Tu cuenta» y «El sitio».
   const siteGroup: MenuGroup = {
-    label: 'El sitio',
+    label: t('armazon.elSitio'),
     items: [
-      { label: 'Manual', href: '/manual', icon: 'ayuda' },
-      { label: 'Reportar un problema', href: '/reportar', icon: 'reportar' }
+      { label: t('armazon.manual'), href: '/manual', icon: 'ayuda' },
+      { label: t('comun.reportarUnProblema'), href: '/reportar', icon: 'reportar' }
     ]
   };
   $: accountGroups = [
-    { items: [{ label: 'Perfil y colecciones', href: `/perfil/${username}`, icon: 'persona' }] },
+    { items: [{ label: t('armazon.perfilYColecciones'), href: `/perfil/${username}`, icon: 'persona' }] },
     {
-      label: 'Tu cuenta',
+      label: t('armazon.tuCuenta'),
       items: [
-        { label: 'Editar perfil', href: '/cuenta', icon: 'editar' },
-        { label: 'Ajustes', href: '/cuenta/ajustes', icon: 'ajustes' },
-        { label: 'Salir', icon: 'salir', onselect: cerrarSesion }
+        { label: t('comun.editarPerfil'), href: '/cuenta', icon: 'editar' },
+        { label: t('comun.ajustes'), href: '/cuenta/ajustes', icon: 'ajustes' },
+        { label: t('armazon.salir'), icon: 'salir', onselect: cerrarSesion }
       ] satisfies MenuItem[]
     },
     siteGroup
@@ -99,12 +101,30 @@
     {
       appearance: 'buttons',
       items: [
-        { label: 'Entrar', href: '/auth/login' },
-        { label: 'Crear cuenta', href: '/auth/registro' }
+        { label: t('comun.entrar'), href: '/auth/login' },
+        { label: t('comun.crearCuenta'), href: '/auth/registro' }
       ]
     },
     siteGroup
   ];
+
+  // El idioma del sitio (spec-traduccion-pt, criterio 3). Marca el elegido, que en una sección sin
+  // traducir no es el que se está viendo. El layout lo aplica al invalidar y vuelve a montar todo.
+  $: idiomaChoice = {
+    label: t('armazon.idioma'),
+    value: (panelOpen, idiomaElegido()),
+    options: IDIOMAS.map((idioma) => ({ value: idioma, label: NOMBRE_IDIOMA[idioma], lang: idioma })),
+    onselect: elegirIdioma
+  } satisfies MenuChoice;
+  async function elegirIdioma(value: string) {
+    if (!esIdioma(value) || value === idiomaElegido()) return;
+    guardarIdioma(value);
+    await invalidate('discotica:idioma');
+    await tick();
+    // El cabecero se volvió a montar: el foco vuelve al disparador del menú, donde estaba.
+    document.querySelector<HTMLElement>('.site-header .header-panel button')?.focus({ preventScroll: true });
+  }
+
   // Si la barra no cabe (equipo en un teléfono de 320), Sugerir queda en icono
   // con su nombre y ayuda. Se mide en lugar de usar un corte: la escala de
   // breakpoints no tiene uno para 320 y a 360 todo cabe con texto.
@@ -287,14 +307,14 @@
   on:focusout={onHeaderFocusOut}
 >
   <div class="l-container l-container--wide inner" class:inner--crowded={Boolean(studioLink) && mode !== 'minimo'} bind:this={innerEl}>
-    <a class="logo" href="/" aria-label="Discótica inicio" bind:this={logoEl}>
+    <a class="logo" href="/" aria-label={t('armazon.discoticaInicio')} bind:this={logoEl}>
       <img src="/img/logo.svg" alt="Discótica" />
       <span class="beta" aria-hidden="true">beta</span>
     </a>
 
-    <nav class="nav" aria-label="Principal" bind:this={navEl}>
+    <nav class="nav" aria-label={t('armazon.principal')} bind:this={navEl}>
       {#if mode === 'minimo'}
-        {#if !$user}<Button variant="secondary" href="/auth/login">Entrar</Button>{/if}
+        {#if !$user}<Button variant="secondary" href="/auth/login">{t('comun.entrar')}</Button>{/if}
       {:else}
         {#if studioLink}
           <!-- En móvil, solo el icono: no caben los tres controles con texto. -->
@@ -305,17 +325,18 @@
           {/if}
         {/if}
         {#if compacto}
-          <IconButton variant={mode === 'acceso' ? 'secondary' : 'primary'} icon="agregar" label="Sugerir" href={suggestionHref} tooltip="bottom" bind:element={sugerirEl} />
+          <IconButton variant={mode === 'acceso' ? 'secondary' : 'primary'} icon="agregar" label={t('armazon.sugerir')} href={suggestionHref} tooltip="bottom" bind:element={sugerirEl} />
         {:else}
-          <Button variant={mode === 'acceso' ? 'secondary' : 'primary'} icon="agregar" href={suggestionHref} bind:element={sugerirEl}>Sugerir</Button>
+          <Button variant={mode === 'acceso' ? 'secondary' : 'primary'} icon="agregar" href={suggestionHref} bind:element={sugerirEl}>{t('armazon.sugerir')}</Button>
         {/if}
         {#if $user}
           <Menu
-            label={`Cuenta ${accountName}`}
+            label={t('armazon.cuentaDe', { nombre: accountName })}
             groups={accountGroups}
             presentation="panel"
             fullscreen={menuMovil}
             gutter={panelGutter}
+            choice={idiomaChoice}
             bind:open={panelOpen}
             class="header-panel"
           >
@@ -334,13 +355,14 @@
           </Menu>
         {:else}
           <Menu
-            label="Menú"
+            label={t('armazon.menu')}
             icon={panelOpen && menuMovil ? 'cerrar' : 'menu'}
             tooltip="bottom"
             groups={visitorGroups}
             presentation="panel"
             fullscreen={menuMovil}
             gutter={panelGutter}
+            choice={idiomaChoice}
             bind:open={panelOpen}
             class="header-panel"
           />

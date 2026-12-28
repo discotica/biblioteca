@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Columna de datos de la ficha (U32, tablero G2): filas de 44 con la etiqueta
   // a la izquierda y el valor a la derecha. Una lista muestra hasta tres
   // nombres, los que quepan en la fila, y «N más» abre la lista completa
@@ -116,8 +117,8 @@
               align="start"
               gutter={4}
               anchor={filas[dato.etiqueta]}
-              buttonLabel={`${resto} más`}
-              label={`${dato.etiqueta} de ${entidad}`}
+              buttonLabel={t('comun.nMas', { n: resto })}
+              label={t('ficha.datoDe', { dato: dato.etiqueta, nombre: entidad })}
               items={dato.items.map((item) => ({ label: item.nombre, detail: String(item.cantidad), href: item.href }))}
             />
           {/if}
@@ -125,7 +126,7 @@
           <span class="ficha-dato__medidas" aria-hidden="true">
             {#each dato.items.slice(0, MAX_NOMBRES) as item (item.href)}<span data-medida="nombre">{item.nombre}</span>{/each}
             <span data-medida="coma">{', '}</span>
-            <span class="ficha-dato__chip-medida" data-medida="chip">{dato.items.length} más</span>
+            <span class="ficha-dato__chip-medida" data-medida="chip">{t('comun.nMas', { n: dato.items.length })}</span>
           </span>
         </dd>
       </div>

@@ -1,10 +1,12 @@
+import { t, type Clave } from '$lib/i18n';
 import { supabase } from '$lib/supabase';
 
+/** Categoría y clave de su texto. */
 export const REPORT_CATEGORIES = [
-  ['catalog_error', 'Error de catálogo'],
-  ['technical_bug', 'Problema técnico'],
-  ['general_feedback', 'Comentario general']
-] as const;
+  ['catalog_error', 'reportar.errorDeCatalogo'],
+  ['technical_bug', 'reportar.problemaTecnico'],
+  ['general_feedback', 'reportar.comentarioGeneral']
+] as const satisfies readonly (readonly [string, Clave])[];
 
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number][0];
 
@@ -39,8 +41,8 @@ function fail(error: { message: string; code?: string } | null) {
 
 export function validateScreenshot(file: File | null) {
   if (!file) return;
-  if (!allowedTypes.has(file.type)) throw new Error('La captura debe ser JPEG, PNG o WebP.');
-  if (file.size > maxFileBytes) throw new Error('La captura no puede superar 5 MB.');
+  if (!allowedTypes.has(file.type)) throw new Error(t('reportar.laCapturaDebeSerJpegPng'));
+  if (file.size > maxFileBytes) throw new Error(t('reportar.laCapturaNoPuedeSuperar5'));
 }
 
 export function technicalReportContext(releaseId: string | null) {
@@ -62,7 +64,7 @@ export async function createProblemReport(input: { category: ReportCategory; des
   validateScreenshot(input.screenshot);
   const { data: session, error: sessionError } = await supabase.auth.getUser();
   fail(sessionError);
-  if (!session.user) throw new Error('Necesitas iniciar sesión para enviar un reporte.');
+  if (!session.user) throw new Error(t('reportar.necesitasIniciarSesionParaEnviarUn'));
   const context = technicalReportContext(input.releaseId);
   const { data: report, error } = await supabase.from('problem_reports').insert({
     author_id: session.user.id, category: input.category, description: input.description.trim(),
@@ -74,9 +76,9 @@ export async function createProblemReport(input: { category: ReportCategory; des
   const extension = input.screenshot.type === 'image/jpeg' ? 'jpg' : input.screenshot.type.split('/')[1];
   const path = `${session.user.id}/${report.id}/screenshot.${extension}`;
   const { error: uploadError } = await supabase.storage.from('problem-report-screenshots').upload(path, input.screenshot, { upsert: false, contentType: input.screenshot.type });
-  if (uploadError) return { report: report as ProblemReport, screenshotError: 'El reporte se guardó, pero no se pudo subir la captura. Puedes reintentarla desde la cola de soporte.' };
+  if (uploadError) return { report: report as ProblemReport, screenshotError: t('reportar.elReporteSeGuardoPeroNo') };
   const { data: attached, error: attachError } = await supabase.rpc('attach_problem_report_screenshot', { p_report_id: report.id, p_path: path });
-  if (attachError) return { report: report as ProblemReport, screenshotError: 'El reporte se guardó, pero no se pudo adjuntar la captura. El equipo podrá limpiar el archivo pendiente.' };
+  if (attachError) return { report: report as ProblemReport, screenshotError: t('reportar.elReporteSeGuardoPeroNo2') };
   return { report: attached as ProblemReport, screenshotError: null };
 }
 

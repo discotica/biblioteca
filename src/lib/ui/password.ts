@@ -5,6 +5,7 @@
  * impone (`minlength="8"`). Las demás orientan y suben la fortaleza, pero no
  * bloquean el envío; volverlas obligatorias sería un cambio de producto.
  */
+import { t } from '../i18n/index.ts';
 export type PasswordRule = {
   id: string;
   label: string;
@@ -20,19 +21,19 @@ export const PASSWORD_MIN_LENGTH = 8;
 export const DEFAULT_PASSWORD_RULES: PasswordRule[] = [
   {
     id: 'longitud',
-    label: `${PASSWORD_MIN_LENGTH} caracteres o más`,
+    get label() { return t('cuenta.minimoCaracteres', { minimo: PASSWORD_MIN_LENGTH }); },
     required: true,
     test: (password) => password.length >= PASSWORD_MIN_LENGTH
   },
   {
     id: 'letras-numeros',
-    label: 'Letras y números',
+    get label() { return t('cuenta.letrasYNumeros'); },
     required: false,
     test: (password) => /\p{L}/u.test(password) && /\p{N}/u.test(password)
   },
   {
     id: 'mayuscula-simbolo',
-    label: 'Una mayúscula o un símbolo',
+    get label() { return t('cuenta.unaMayusculaOUnSimbolo'); },
     required: false,
     test: (password) => /\p{Lu}/u.test(password) || /[^\p{L}\p{N}\s]/u.test(password)
   }
@@ -71,7 +72,7 @@ export function evaluatePassword(password: string, rules: PasswordRule[] = DEFAU
 
 export const STRENGTH_LABELS: Record<PasswordStrength, string> = {
   vacia: '',
-  debil: 'Débil',
-  aceptable: 'Aceptable',
-  fuerte: 'Fuerte'
+  get debil() { return t('cuenta.debil'); },
+  get aceptable() { return t('cuenta.aceptable'); },
+  get fuerte() { return t('cuenta.fuerte'); }
 };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Compartir de la tarjeta, la fila (U8) y la ficha (U9): IconButton que copia
   // el enlace público. Al copiar, el icono pasa a ✓ y la ayuda a "Enlace copiado";
   // un lector de pantalla lo oye por la región viva.
@@ -38,13 +39,13 @@
 <span class="compartir {className}" class:compartir--quiet={quiet}>
   <IconButton
     icon={copied ? 'check' : 'compartir'}
-    label={copied ? 'Enlace copiado' : 'Copiar enlace'}
+    label={copied ? t('comun.enlaceCopiado') : t('ficha.copiarEnlace')}
     {size}
     variant="ghost"
     tooltipAlign="end"
     onclick={share}
   />
-  <span class="sr-only" role="status">{copied ? 'Enlace copiado' : ''}</span>
+  <span class="sr-only" role="status">{copied ? t('comun.enlaceCopiado') : ''}</span>
 </span>
 
 <style>

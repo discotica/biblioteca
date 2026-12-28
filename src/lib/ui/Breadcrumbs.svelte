@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   type Props = {
     /** Del más general al actual. El último es la página actual y no se enlaza. */
     items: Crumb[];
@@ -10,7 +11,7 @@
     class?: string;
   };
 
-  let { items, label = 'Migas de pan', class: className = '' }: Props = $props();
+  let { items, label = t('ui.migasDePan'), class: className = '' }: Props = $props();
 </script>
 
 <nav class="ui-crumbs {className}" aria-label={label}>

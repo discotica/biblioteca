@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
   import { Button, Field, FormPanel, Icon, Notice, PasswordField } from '$lib/ui';
   import { goto } from '$app/navigation';
@@ -9,15 +10,15 @@
 
   // Mismo mensaje para usuario o correo inexistente, contraseña incorrecta y
   // cuenta sin confirmar: ninguna respuesta dice si la cuenta existe.
-  const GENERIC_ERROR = 'No pudimos entrar con esos datos. Revisa tu usuario o correo y la contraseña.';
-  const RATE_LIMIT_ERROR = 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.';
-  const NETWORK_ERROR = 'No pudimos conectar. Revisa tu conexión y vuelve a intentarlo.';
+  const GENERIC_ERROR = t('login.noPudimosEntrarConEsosDatos');
+  const RATE_LIMIT_ERROR = t('login.demasiadosIntentosSeguidosEsperaUnosMinutos');
+  const NETWORK_ERROR = t('login.noPudimosConectarRevisaTuConexion');
 
   // Tablero E (D3: sin el «más grande del mundo», que no se puede verificar).
   const PUNTOS = [
-    { icon: 'agregar', verbo: 'Aporta', resto: 'nuevos y viejos lanzamientos al catálogo' },
-    { icon: 'guardar', verbo: 'Guarda', resto: 'lanzamientos en tus colecciones' },
-    { icon: 'compartir', verbo: 'Comparte', resto: 'tus colecciones con un enlace' }
+    { icon: 'agregar', verbo: t('login.aporta'), resto: t('login.nuevosYViejosLanzamientosAlCatalogo') },
+    { icon: 'guardar', verbo: t('login.guarda'), resto: t('login.lanzamientosEnTusColecciones') },
+    { icon: 'compartir', verbo: t('login.comparte'), resto: t('login.tusColeccionesConUnEnlace') }
   ] as const;
 
   let identifier = $state('');
@@ -77,13 +78,13 @@
 </script>
 
 <svelte:head>
-  <title>Entrar — Biblioteca Discótica</title>
+  <title>{t('login.entrarBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <AccesoPagina contenedor="wide" alinea="centro" nombre="discotica" velo>
   <div class="entrar">
     <div class="entrar__texto">
-      <h1 class="entrar__titulo">Haz parte de la biblioteca de electrónica sudaca</h1>
+      <h1 class="entrar__titulo">{t('login.hazParteDeLaBibliotecaDe')}</h1>
       <ul class="entrar__puntos">
         {#each PUNTOS as punto (punto.verbo)}
           <li>
@@ -96,7 +97,7 @@
 
     <FormPanel as="form" class="entrar__form" onsubmit={signIn} novalidate>
       <Field
-        label="Usuario o correo"
+        label={t('login.usuarioOCorreo')}
         name="identifier"
         bind:value={identifier}
         autocomplete="username"
@@ -104,14 +105,14 @@
         spellcheck="false"
         required
       />
-      <PasswordField label="Contraseña" name="password" autocomplete="current-password" bind:value={password} required />
+      <PasswordField label={t('comun.contrasena')} name="password" autocomplete="current-password" bind:value={password} required />
 
       {#if error}<Notice tone="error">{error}</Notice>{/if}
 
       <div class="entrar__acciones">
-        <Button type="submit" size="form" block {loading}>Entrar</Button>
-        <Button href={registerHref} variant="accent" size="form" block>Crear cuenta</Button>
-        <a class="entrar__olvide" href="/auth/recuperar">Olvidé mi contraseña</a>
+        <Button type="submit" size="form" block {loading}>{t('comun.entrar')}</Button>
+        <Button href={registerHref} variant="accent" size="form" block>{t('comun.crearCuenta')}</Button>
+        <a class="entrar__olvide" href="/auth/recuperar">{t('login.olvideMiContrasena')}</a>
       </div>
     </FormPanel>
   </div>

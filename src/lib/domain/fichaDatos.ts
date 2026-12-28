@@ -7,6 +7,7 @@
  * menos lanzamientos; los empates, por nombre. «Independiente» no cuenta como
  * sello y «LATAM» no cuenta como país.
  */
+import { nombreGenero, nombrePais, t } from '../i18n/index.ts';
 import { normalizeReleaseDate, slugifyReleaseIdentity, type ArtistCredit, type Release } from './releases.ts';
 import { createSearchState, serializeSearchState } from './searchState.ts';
 
@@ -84,7 +85,7 @@ const paises = (releases: readonly FichaRelease[]) =>
     (release.countries ?? [])
       .map((pais) => pais.trim())
       .filter((pais) => pais && clave(pais) !== PAIS_EXCLUIDO)
-      .map((pais) => ({ key: clave(pais), nombre: pais, href: catalogoFiltrado('countries', pais) }))
+      .map((pais) => ({ key: clave(pais), nombre: nombrePais(pais), href: catalogoFiltrado('countries', pais) }))
   );
 
 const generos = (releases: readonly FichaRelease[]) =>
@@ -92,7 +93,7 @@ const generos = (releases: readonly FichaRelease[]) =>
     (release.genres ?? [])
       .map((genero) => genero.trim())
       .filter(Boolean)
-      .map((genero) => ({ key: clave(genero), nombre: genero, href: catalogoFiltrado('genres', genero) }))
+      .map((genero) => ({ key: clave(genero), nombre: nombreGenero(genero), href: catalogoFiltrado('genres', genero) }))
   );
 
 /** Solo los artistas principales: los colaboradores no firman el sello. */
@@ -137,17 +138,17 @@ function lista(etiqueta: string, items: FichaItem[]): FichaDato[] {
 function texto(etiqueta: string, valor: string, href?: string): FichaDato[] {
   return valor ? [{ tipo: 'texto', etiqueta, valor, ...(href ? { href } : {}) }] : [];
 }
-const lanzamientos = (n: number) => texto('Lanzamientos', String(n));
-const etiquetaPaises = (items: FichaItem[]) => (items.length === 1 ? 'País' : 'Países');
+const lanzamientos = (n: number) => texto(t('aportes.lanzamientos'), String(n));
+const etiquetaPaises = (items: FichaItem[]) => (items.length === 1 ? t('comun.pais') : t('sugerir.paises'));
 
 /** Artista: País, Años, Sellos, Géneros y Lanzamientos. */
 export function datosArtista(releases: readonly FichaRelease[]): FichaDato[] {
   const listaPaises = paises(releases);
   return [
     ...lista(etiquetaPaises(listaPaises), listaPaises),
-    ...texto('Años', rangoDeAnios(releases)),
-    ...lista('Sellos', sellos(releases)),
-    ...lista('Géneros', generos(releases)),
+    ...texto(t('ficha.anos'), rangoDeAnios(releases)),
+    ...lista(t('ficha.sellos'), sellos(releases)),
+    ...lista(t('comun.generos'), generos(releases)),
     ...lanzamientos(releases.length)
   ];
 }
@@ -157,9 +158,9 @@ export function datosSello(releases: readonly FichaRelease[]): FichaDato[] {
   const listaPaises = paises(releases);
   return [
     ...lista(etiquetaPaises(listaPaises), listaPaises),
-    ...texto('Años', rangoDeAnios(releases)),
-    ...lista('Artistas', artistasPrincipales(releases)),
-    ...lista('Géneros', generos(releases)),
+    ...texto(t('ficha.anos'), rangoDeAnios(releases)),
+    ...lista(t('ficha.artistas'), artistasPrincipales(releases)),
+    ...lista(t('comun.generos'), generos(releases)),
     ...lanzamientos(releases.length)
   ];
 }
@@ -167,8 +168,8 @@ export function datosSello(releases: readonly FichaRelease[]): FichaDato[] {
 /** Colección: Curada por, Lanzamientos y Visibilidad. */
 export function datosColeccion(input: { usuario: string; lanzamientos: number; publica: boolean }): FichaDato[] {
   return [
-    ...texto('Curada por', `@${input.usuario}`, `/perfil/${encodeURIComponent(input.usuario)}`),
+    ...texto(t('ficha.curadaPor'), `@${input.usuario}`, `/perfil/${encodeURIComponent(input.usuario)}`),
     ...lanzamientos(input.lanzamientos),
-    ...texto('Visibilidad', input.publica ? 'Pública' : 'Privada')
+    ...texto(t('ficha.visibilidad'), input.publica ? t('ficha.publica') : t('colecciones.privada'))
   ];
 }

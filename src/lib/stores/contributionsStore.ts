@@ -1,3 +1,4 @@
+import { nombreTipo, t } from '$lib/i18n';
 import { supabase } from '$lib/supabase';
 import { hasRatedRadar } from '$lib/domain/contributionContract';
 import type {
@@ -20,11 +21,11 @@ export type ContributionStatus =
 export type ContributionQueue = 'community' | 'collaborator' | null;
 
 export const RELEASE_TYPE_OPTIONS: Array<{ value: ReleaseTypeSlug; label: string }> = [
-  { value: 'album', label: 'Álbum' },
-  { value: 'ep', label: 'EP' },
-  { value: 'single', label: 'Single' },
-  { value: 'compilado', label: 'Compilado' },
-  { value: 'sample-pack', label: 'Sample Pack' }
+  { value: 'album', get label() { return nombreTipo('Álbum'); } },
+  { value: 'ep', get label() { return nombreTipo('EP'); } },
+  { value: 'single', get label() { return nombreTipo('Single'); } },
+  { value: 'compilado', get label() { return nombreTipo('Compilado'); } },
+  { value: 'sample-pack', get label() { return nombreTipo('Sample Pack'); } }
 ];
 
 /**
@@ -101,15 +102,15 @@ export type ContributionFieldErrors = Partial<Record<
 /** Espejo de los obligatorios para la interfaz; el servidor (v3, U19) decide cada envío. */
 export function contributionFieldErrors(sourceUrl: string, payload: ContributionPayload): ContributionFieldErrors {
   const errors: ContributionFieldErrors = {};
-  if (!sourceProviderFor(sourceUrl)) errors.source = 'Usa una URL HTTPS de Bandcamp, Spotify o SoundCloud.';
-  if (!payload.title.trim()) errors.title = 'El título es obligatorio.';
-  if (!payload.primary_artists.some((value) => value.trim())) errors.primary_artists = 'Añade al menos un artista principal.';
-  if (!payload.release_type) errors.release_type = 'Confirma el tipo de lanzamiento.';
-  if (!payload.release_date) errors.release_date = 'La fecha de lanzamiento es obligatoria.';
-  if (!payload.genres.some((value) => value.trim())) errors.genres = 'Añade al menos un género.';
-  if (!payload.countries.some((value) => value.trim())) errors.countries = 'Añade al menos un país.';
-  if (!payload.label?.trim()) errors.label = 'El sello es obligatorio. Si es autoeditado, elige «Independiente».';
-  if (!hasRatedRadar(payload.radar)) errors.radar = 'Marca los cinco ejes del radar.';
+  if (!sourceProviderFor(sourceUrl)) errors.source = t('sugerir.usaUnaUrlHttpsDeBandcamp');
+  if (!payload.title.trim()) errors.title = t('sugerir.elTituloEsObligatorio');
+  if (!payload.primary_artists.some((value) => value.trim())) errors.primary_artists = t('sugerir.anadeAlMenosUnArtistaPrincipal');
+  if (!payload.release_type) errors.release_type = t('sugerir.confirmaElTipoDeLanzamiento');
+  if (!payload.release_date) errors.release_date = t('sugerir.laFechaDeLanzamientoEsObligatoria');
+  if (!payload.genres.some((value) => value.trim())) errors.genres = t('sugerir.anadeAlMenosUnGenero');
+  if (!payload.countries.some((value) => value.trim())) errors.countries = t('sugerir.anadeAlMenosUnPais');
+  if (!payload.label?.trim()) errors.label = t('sugerir.elSelloEsObligatorioSiEs');
+  if (!hasRatedRadar(payload.radar)) errors.radar = t('sugerir.marcaLosCincoEjesDelRadar');
   return errors;
 }
 
@@ -377,10 +378,10 @@ export async function reviewContribution(
 }
 
 export const CONTRIBUTION_STATUS_LABELS: Record<ContributionStatus, string> = {
-  draft: 'Borrador',
-  pending: 'Pendiente',
-  ready_for_admin: 'Listo para administración',
-  changes_requested: 'Cambios solicitados',
-  rejected: 'Rechazado',
-  approved: 'Aceptado'
+  get draft() { return t('sugerir.borrador'); },
+  get pending() { return t('sugerir.pendiente'); },
+  get ready_for_admin() { return t('sugerir.listoParaAdministracion'); },
+  get changes_requested() { return t('sugerir.cambiosSolicitados'); },
+  get rejected() { return t('sugerir.rechazado'); },
+  get approved() { return t('sugerir.aceptado'); }
 };

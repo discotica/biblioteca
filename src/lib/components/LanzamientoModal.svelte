@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { createEventDispatcher, tick } from 'svelte';
   import ReleaseDetail from './ReleaseDetail.svelte';
   import ReleaseRecommendations from './ReleaseRecommendations.svelte';
@@ -46,8 +47,8 @@
     aria-describedby={descriptionId}
     use:dialogOverlay={{ onClose: close, returnFocus }}
   >
-    <p class="sr-only" id={descriptionId}>Ficha del lanzamiento con créditos, metadata, reproductor y acciones.</p>
-    <IconButton icon="cerrar" label="Cerrar" variant="secondary" tooltip="bottom" tooltipAlign="end" class="release-modal__close" data-overlay-initial-focus onclick={close} />
+    <p class="sr-only" id={descriptionId}>{t('ficha.fichaDelLanzamientoConCreditosMetadata')}</p>
+    <IconButton icon="cerrar" label={t('comun.cerrar')} variant="secondary" tooltip="bottom" tooltipAlign="end" class="release-modal__close" data-overlay-initial-focus onclick={close} />
     <ReleaseDetail release={lanzamiento} mode="modal" {titleId}>
       <svelte:fragment slot="recommendations">
         <ReleaseRecommendations

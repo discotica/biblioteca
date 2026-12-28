@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { tick } from 'svelte';
   import Chip from './Chip.svelte';
   import Icon from './Icon.svelte';
@@ -65,7 +66,7 @@
     query = $bindable(''),
     allowCreate = false,
     single = false,
-    createLabel = (text) => `Añadir «${text}»`,
+    createLabel = (text) => t('ui.anadirNombre', { nombre: text }),
     oncreate,
     onchange,
     filter = true,
@@ -78,9 +79,9 @@
     required = false,
     disabled = false,
     hideLabel = false,
-    removeLabel = (text) => `Quitar ${text}`,
+    removeLabel = (text) => t('ui.quitar', { nombre: text }),
     chips: showChips = true,
-    emptyText = 'Sin coincidencias',
+    emptyText = t('ui.sinCoincidencias'),
     id,
     class: className = '',
     element = $bindable()
@@ -156,12 +157,12 @@
       const removing = value.includes(picked);
       known[picked] = text;
       if (single) {
-        commit(removing ? [] : [picked], `${text} ${removing ? 'quitado' : 'elegido'}.`);
+        commit(removing ? [] : [picked], removing ? t('ui.quitado', { nombre: text }) : t('ui.elegido', { nombre: text }));
         query = '';
         hide();
         return;
       }
-      commit(removing ? value.filter((v) => v !== picked) : [...value, picked], `${text} ${removing ? 'quitado' : 'añadido'}. ${countLabel(removing ? value.length - 1 : value.length + 1)}`);
+      commit(removing ? value.filter((v) => v !== picked) : [...value, picked], `${removing ? t('ui.quitado', { nombre: text }) : t('ui.anadidoNombre', { nombre: text })} ${countLabel(removing ? value.length - 1 : value.length + 1)}`);
       query = '';
       await tick();
       setActive(Math.max(0, entries.findIndex((item) => item.kind === 'option' && item.option.value === picked)));
@@ -175,12 +176,12 @@
       const option = typeof created === 'string' ? { value: created, label: created } : created;
       known[option.value] = option.label;
       if (single) {
-        commit([option.value], `${option.label} elegido.`);
+        commit([option.value], t('ui.elegido', { nombre: option.label }));
         query = '';
         hide();
         return;
       }
-      if (!value.includes(option.value)) commit([...value, option.value], `${option.label} añadido. ${countLabel(value.length + 1)}`);
+      if (!value.includes(option.value)) commit([...value, option.value], `${t('ui.anadidoNombre', { nombre: option.label })} ${countLabel(value.length + 1)}`);
       query = '';
     } finally {
       creating = false;
@@ -188,7 +189,7 @@
   }
 
   function countLabel(count: number) {
-    return count === 1 ? '1 elegido.' : `${count} elegidos.`;
+    return t('ui.nElegidos', { n: count });
   }
 
   function chips() {
@@ -302,7 +303,7 @@
     if (!open || !query.trim()) return;
     const count = results.length;
     const timer = window.setTimeout(() => {
-      announcement = count === 0 ? emptyText : count === 1 ? '1 resultado.' : `${count} resultados.`;
+      announcement = count === 0 ? emptyText : t('ui.nResultados', { n: count });
     }, 500);
     return () => window.clearTimeout(timer);
   });
@@ -310,7 +311,7 @@
 
 <div class="ui-combobox {className}" class:ui-combobox--error={!!error} class:ui-combobox--disabled={disabled} bind:this={root}>
   <label class="ui-combobox__label" class:sr-only={hideLabel} for={inputId}>
-    {label}{#if optional}<span class="ui-combobox__optional">(opcional)</span>{/if}
+    {label}{#if optional}<span class="ui-combobox__optional">{t('comun.opcional')}</span>{/if}
   </label>
   <!-- Tocar cualquier punto del borde enfoca el campo; el teclado no lo necesita. -->
   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -328,7 +329,7 @@
     }}
   >
     {#if showChips && value.length}
-      <ul class="ui-combobox__chips" aria-label={`${label}: elegidos`}>
+      <ul class="ui-combobox__chips" aria-label={t('ui.elegidosDe', { campo: label })}>
         {#each value as v, index (v)}
           <li>
             <Chip
@@ -371,7 +372,7 @@
   </div>
   {#if hint}<p class="ui-combobox__hint" id={hintId}>{hint}</p>{/if}
   {#if error}<p class="ui-combobox__error" id={errorId}>{error}</p>{/if}
-  <p class="sr-only" id={helpId}>Usa las flechas para recorrer las opciones e Intro para elegir.{#if showChips} Con el campo vacío, Retroceso lleva a los elegidos.{/if}</p>
+  <p class="sr-only" id={helpId}>{t('ui.usaLasFlechasParaRecorrerLas')}{#if showChips} {t('ui.conElCampoVacioRetrocesoLleva')}{/if}</p>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
 
   {#if open && control}
@@ -417,9 +418,9 @@
         {/each}
       </ul>
       {#if loading}
-        <div class="ui-combobox__status"><LoadingIndicator size="sm" label="Buscando" /></div>
+        <div class="ui-combobox__status"><LoadingIndicator size="sm" label={t('ui.buscando')} /></div>
       {:else if !entries.length}
-        <p class="ui-combobox__status">{query.trim() ? emptyText : 'No hay opciones.'}</p>
+        <p class="ui-combobox__status">{query.trim() ? emptyText : t('ui.noHayOpciones')}</p>
       {/if}
     </div>
   {/if}

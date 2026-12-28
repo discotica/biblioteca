@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import IconButton from './IconButton.svelte';
   import { dialogOverlay } from './overlay';
@@ -37,7 +38,7 @@
     dismissible = true,
     initialFocus,
     returnFocus,
-    closeLabel = 'Cerrar',
+    closeLabel = t('comun.cerrar'),
     onclose,
     children,
     footer,

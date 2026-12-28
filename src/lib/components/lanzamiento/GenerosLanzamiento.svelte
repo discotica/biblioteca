@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombreGenero, t } from '$lib/i18n';
   // Géneros de la tarjeta y la fila (U8): hasta tres Chip enlazados en una sola
   // línea y "+N" con el resto. Si no caben, los chips se truncan; la línea nunca
   // salta a una segunda.
@@ -17,6 +18,8 @@
 
   let { genres, more = [], search, class: className = '' }: Props = $props();
 
+  const mas = $derived(more.map(nombreGenero).join(', '));
+
   function onGenreClick(event: MouseEvent, href: string) {
     if (isModifiedClick(event)) return;
     event.preventDefault();
@@ -27,10 +30,10 @@
 <div class="generos {className}">
   {#each genres as genre (genre)}
     {@const href = filterHref('genero', genre, search)}
-    <Chip kind="genre" size="sm" label={genre} {href} title={genre} onclick={(event: MouseEvent) => onGenreClick(event, href)} />
+    <Chip kind="genre" size="sm" label={nombreGenero(genre)} {href} title={nombreGenero(genre)} onclick={(event: MouseEvent) => onGenreClick(event, href)} />
   {/each}
   {#if more.length}
-    <span class="generos__mas" title={more.join(', ')}>+{more.length}<span class="sr-only"> {more.length === 1 ? 'género' : 'géneros'} más: {more.join(', ')}</span></span>
+    <span class="generos__mas" title={mas}>+{more.length}<span class="sr-only"> {t('ficha.generosMas', { n: more.length, lista: mas })}</span></span>
   {/if}
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Colección en un listado (U14; U31, tablero F): mosaico de 4 portadas y
   // nombre. Toda la pieza abre la colección; el resto de acciones va en el "…"
   // (decisiones.md, ronda 3: "todas menos abrir"), que solo aparece si se pasan
@@ -21,7 +22,7 @@
 
   const count = $derived(crate.item_count ?? 0);
   const meta = $derived(
-    [count === 0 ? 'Vacía' : `${count} ${count === 1 ? 'lanzamiento' : 'lanzamientos'}`, showVisibility && !crate.is_public ? 'Privada' : '']
+    [count === 0 ? t('colecciones.vacia') : t('comun.nLanzamientos', { n: count }), showVisibility && !crate.is_public ? t('colecciones.privada') : '']
       .filter(Boolean)
       .join(' · ')
   );
@@ -35,7 +36,7 @@
       <p class="collection-tile__meta">{meta}</p>
     </div>
     {#if actions?.length}
-      <Menu label={`Acciones de «${crate.name}»`} items={actions} size="sm" class="collection-tile__menu" />
+      <Menu label={t('colecciones.accionesDe', { nombre: crate.name })} items={actions} size="sm" class="collection-tile__menu" />
     {/if}
   </div>
 </article>

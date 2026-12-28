@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tPartes } from '$lib/i18n';
   import { onDestroy, tick } from 'svelte';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
   import SocialFields, { emptySocialForm } from '$lib/components/account/SocialFields.svelte';
@@ -60,7 +61,7 @@
       const { data, error } = await supabase.from('profiles').select('id').eq('username', checked).maybeSingle();
       if (checked !== username) return;
       usernameStatus = error ? 'idle' : data ? 'taken' : 'available';
-      if (usernameStatus === 'taken') errors = { ...errors, username: 'Ese usuario ya está en uso. Prueba con otro.' };
+      if (usernameStatus === 'taken') errors = { ...errors, username: t('registro.eseUsuarioYaEstaEnUso') };
       else if (errors.username) errors = { ...errors, username: undefined };
     })();
     checking = run;
@@ -83,28 +84,28 @@
   function validateAccess(): FieldErrors {
     const next: FieldErrors = {};
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) next.email = 'Escribe tu correo.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) next.email = 'Revisa el formato del correo.';
-    if (!passwordValid) next.password = 'La contraseña necesita 8 caracteres o más.';
-    if (confirmPassword !== password) next.confirm = 'Las contraseñas no coinciden.';
+    if (!trimmedEmail) next.email = t('registro.escribeTuCorreo');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) next.email = t('comun.revisaElFormatoDelCorreo');
+    if (!passwordValid) next.password = t('comun.laContrasenaNecesita8CaracteresO');
+    if (confirmPassword !== password) next.confirm = t('comun.lasContrasenasNoCoinciden');
     return next;
   }
 
   async function validateName(): Promise<FieldErrors> {
     const next: FieldErrors = {};
     if (!USERNAME_PATTERN.test(username)) {
-      next.username = 'Usa de 3 a 30 minúsculas, números, - o _.';
+      next.username = t('registro.usaDe3A30Minusculas');
       return next;
     }
     // Un usuario que aún no se comprobó (se pulsó Seguir sin pausa) se comprueba ahora.
     if (usernameStatus === 'idle') await checkUsername();
     else if (checking) await checking;
-    if (usernameStatus === 'taken') next.username = 'Ese usuario ya está en uso. Prueba con otro.';
+    if (usernameStatus === 'taken') next.username = t('registro.eseUsuarioYaEstaEnUso');
     return next;
   }
 
   function validateExtras(): FieldErrors {
-    return privacyAccepted ? {} : { privacy: 'Para crear la cuenta tienes que aceptar la política de privacidad.' };
+    return privacyAccepted ? {} : { privacy: t('registro.paraCrearLaCuentaTienesQue') };
   }
 
   async function goToStep(next: Step, focus = true) {
@@ -161,7 +162,7 @@
     const socialResult = signupSocialMetadata(social);
     socialErrors = socialResult.ok ? {} : socialResult.errors;
     if (hasErrors(errors) || !socialResult.ok) {
-      formError = 'Revisa los campos marcados.';
+      formError = t('registro.revisaLosCamposMarcados');
       return void (await focusFirstError());
     }
 
@@ -186,13 +187,13 @@
     // la pantalla no puede decir si la cuenta existía.
     if (error && !['user_already_exists', 'email_exists'].includes(error.code ?? '')) {
       if (error.code === 'weak_password') {
-        errors = { password: 'Esa contraseña es demasiado fácil de adivinar. Prueba con otra.' };
+        errors = { password: t('comun.esaContrasenaEsDemasiadoFacilDe') };
         await goToStep(1, false);
         await focusFirstError();
       } else if (error.status === 429 || error.code?.startsWith('over_')) {
-        formError = 'Hay muchos registros en este momento. Espera unos minutos y vuelve a intentarlo.';
+        formError = t('registro.hayMuchosRegistrosEnEsteMomento');
       } else {
-        formError = 'No pudimos crear la cuenta. Revisa los datos y vuelve a intentarlo.';
+        formError = t('registro.noPudimosCrearLaCuentaRevisa');
       }
       return;
     }
@@ -200,28 +201,29 @@
     writePendingSignup({ email: trimmedEmail, sentAt: Date.now(), username });
     goto('/auth/confirmar', { state: { email: trimmedEmail, username } });
   }
+  const aceptoPolitica = tPartes('registro.aceptoPolitica', 'politica');
 </script>
 
 <svelte:head>
-  <title>Crear cuenta — Biblioteca Discótica</title>
+  <title>{t('registro.crearCuentaBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <!-- La huella va gris y quieta en el paso 1, se reorganiza con cada tecla del usuario en el 2 y revela su color en el 3. -->
 <AccesoPagina contenedor="wide" alinea="inicio" nombre={username} color={step === 3} latido={step === 1 ? 8 : 0}>
-  <h1 class="sr-only">Crear cuenta</h1>
+  <h1 class="sr-only">{t('comun.crearCuenta')}</h1>
 
   <FormPanel as="form" size="wide" class="registro-panel" onsubmit={onSubmit} novalidate>
     <div class="registro-progreso" aria-hidden="true">
       <i class:on={step >= 1}></i><i class:on={step >= 2}></i><i class:on={step >= 3}></i>
     </div>
-    <p class="sr-only" role="status">Paso {step} de 3</p>
+    <p class="sr-only" role="status">{t('registro.pasoDe3', { paso: step })}</p>
 
     {#if step === 1}
-      <p class="registro-linea">Crea tu cuenta con tu correo y una contraseña.</p>
-      <Field label="Correo" type="email" name="email" autocomplete="email" bind:value={email} error={errors.email} required />
-      <PasswordField label="Contraseña" name="password" bind:value={password} bind:valid={passwordValid} error={errors.password} required />
+      <p class="registro-linea">{t('registro.creaTuCuentaConTuCorreo')}</p>
+      <Field label={t('comun.correo')} type="email" name="email" autocomplete="email" bind:value={email} error={errors.email} required />
+      <PasswordField label={t('comun.contrasena')} name="password" bind:value={password} bind:valid={passwordValid} error={errors.password} required />
       <PasswordField
-        label="Repite la contraseña"
+        label={t('comun.repiteLaContrasena')}
         name="password-confirm"
         autocomplete="new-password"
         showRules={false}
@@ -230,9 +232,9 @@
         required
       />
     {:else if step === 2}
-      <p class="registro-linea">Elige tu usuario y el nombre que se verá en tu perfil.</p>
+      <p class="registro-linea">{t('registro.eligeTuUsuarioYElNombre')}</p>
       <Field
-        label="Usuario"
+        label={t('registro.usuario')}
         name="username"
         autocomplete="username"
         autocapitalize="off"
@@ -243,34 +245,34 @@
         onblur={() => {
           if (usernameStatus === 'idle') void checkUsername();
         }}
-        hint={errors.username ? undefined : 'No se podrá cambiar después.'}
+        hint={errors.username ? undefined : t('registro.noSePodraCambiarDespues')}
         error={errors.username}
         required
       >
         {#snippet end()}
           <span class="registro-estado" aria-live="polite">
-            {#if usernameStatus === 'checking'}Comprobando…{:else if usernameStatus === 'available'}Disponible{/if}
+            {#if usernameStatus === 'checking'}{t('registro.comprobando')}{:else if usernameStatus === 'available'}{t('registro.disponible')}{/if}
           </span>
         {/snippet}
       </Field>
       <Field
-        label="Nombre para mostrar"
+        label={t('comun.nombreParaMostrar')}
         name="display_name"
         autocomplete="name"
         maxlength={60}
         optional
         bind:value={displayName}
-        hint="Si lo dejas vacío, se muestra tu usuario."
+        hint={t('comun.siLoDejasVacioSeMuestra')}
       />
     {:else}
       <fieldset class="registro-redes">
-        <legend>Redes <span class="registro-opcional">(opcional)</span></legend>
+        <legend>{t('comun.redes')} <span class="registro-opcional">{t('comun.opcional')}</span></legend>
         <SocialFields bind:values={social} errors={socialErrors} order={SOCIAL_ORDER} />
       </fieldset>
       <div class="registro-casillas">
-        <Checkbox name="newsletter" bind:checked={newsletterOptIn}>Quiero recibir novedades de Discótica por correo.</Checkbox>
+        <Checkbox name="newsletter" bind:checked={newsletterOptIn}>{t('comun.quieroRecibirNovedadesDeDiscoticaPor')}</Checkbox>
         <Checkbox name="privacy" bind:checked={privacyAccepted} error={errors.privacy}>
-          Acepto la <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>.
+          {aceptoPolitica[0]}<a href="/privacidad" target="_blank" rel="noopener">{t('registro.politicaDePrivacidad')}</a>{aceptoPolitica[1]}
         </Checkbox>
       </div>
       {#if formError}<Notice tone="error">{formError}</Notice>{/if}
@@ -278,14 +280,14 @@
 
     {#snippet actions()}
       {#if step === 1}
-        <a class="registro-enlace" href={loginHref}>¿Ya tienes cuenta?</a>
-        <Button type="submit" size="form" iconEnd="flecha-derecha" {loading}>Seguir</Button>
+        <a class="registro-enlace" href={loginHref}>{t('registro.yaTienesCuenta')}</a>
+        <Button type="submit" size="form" iconEnd="flecha-derecha" {loading}>{t('registro.seguir')}</Button>
       {:else if step === 2}
-        <Button variant="ghost" size="form" icon="chevron-izquierda" onclick={() => goToStep(1)}>Atrás</Button>
-        <Button type="submit" size="form" iconEnd="flecha-derecha">Seguir</Button>
+        <Button variant="ghost" size="form" icon="chevron-izquierda" onclick={() => goToStep(1)}>{t('comun.atras')}</Button>
+        <Button type="submit" size="form" iconEnd="flecha-derecha">{t('registro.seguir')}</Button>
       {:else}
-        <Button variant="ghost" size="form" icon="chevron-izquierda" onclick={() => goToStep(2)}>Atrás</Button>
-        <Button type="submit" size="form" {loading}>Crear cuenta</Button>
+        <Button variant="ghost" size="form" icon="chevron-izquierda" onclick={() => goToStep(2)}>{t('comun.atras')}</Button>
+        <Button type="submit" size="form" {loading}>{t('comun.crearCuenta')}</Button>
       {/if}
     {/snippet}
   </FormPanel>

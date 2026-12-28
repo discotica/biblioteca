@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Panel de búsqueda de desktop (U10): una sola caja con el formulario y el
   // Radar lado a lado desde 1024, apilados por debajo. U10b: lo abre el campo
   // de HomeSearchBar, que pone el contenedor; «Reiniciar filtros» pasa a la
@@ -27,7 +28,7 @@
 </script>
 
 {#if open}
-<section class="filtros-wrap" {id} aria-label="Búsqueda y filtros" out:panelOut>
+<section class="filtros-wrap" {id} aria-label={t('catalogo.busquedaYFiltros')} out:panelOut>
   <div class="filtros-caja">
     <div class="filtros-grid">
       <div class="filtros-col filtros-col--form">

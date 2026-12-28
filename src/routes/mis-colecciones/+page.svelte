@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Mis colecciones desapareció en U31 (plan de dirección de arte, tablero L):
   // el perfil propio es la casa y lleva sus colecciones, privadas incluidas.
   // Los enlaces viejos (correos de U12, marcadores, /mis-crates) aterrizan en el
@@ -16,5 +17,5 @@
 </script>
 
 <svelte:head>
-  <title>Tu perfil — Biblioteca Discótica</title>
+  <title>{t('colecciones.tuPerfilBibliotecaDiscotica')}</title>
 </svelte:head>

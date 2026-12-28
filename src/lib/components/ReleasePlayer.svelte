@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onDestroy, onMount } from 'svelte';
   import type { Release } from '$lib/domain/releases';
   import { releasePlayerConfig } from '$lib/domain/releaseDetail';
@@ -222,14 +223,14 @@
         on:error={handleError}
       ></iframe>
       {#if !loaded && !failed}
-        <span class="sr-only" role="status">Cargando reproductor de {player.provider}</span>
+        <span class="sr-only" role="status">{t('ficha.cargandoReproductor', { fuente: player.provider })}</span>
       {/if}
     </div>
 
     {#if failed}
       <p class="release-player__error" role="alert">
-        No pudimos cargar el reproductor.
-        <a href={release.buyLink} target="_blank" rel="noopener noreferrer">Abrir en {player.provider}</a>
+        {t('ficha.noPudimosCargarElReproductor')}
+        <a href={release.buyLink} target="_blank" rel="noopener noreferrer">{t('comun.abrirEn', { fuente: player.provider })}</a>
       </p>
     {/if}
   </div>

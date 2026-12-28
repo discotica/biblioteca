@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { browser } from '$app/environment';
   import LanzamientoVista from '$lib/components/LanzamientoVista.svelte';
@@ -44,11 +45,11 @@
       if (version !== requestVersion) return;
       lanzamiento = resolution.status === 'resolved' ? resolution.release : null;
       catalogo = releases;
-      if (!lanzamiento) mensajeError = 'No encontramos este lanzamiento en el catálogo.';
+      if (!lanzamiento) mensajeError = t('ficha.noEncontramosEsteLanzamientoEnEl');
     } catch (error) {
       if (version !== requestVersion) return;
       console.error('No fue posible resolver el lanzamiento:', error);
-      mensajeError = 'No fue posible cargar este lanzamiento. Intenta de nuevo.';
+      mensajeError = t('ficha.noFuePosibleCargarEsteLanzamiento');
     } finally {
       if (version === requestVersion) cargando = false;
     }
@@ -58,12 +59,12 @@
 </script>
 
 <svelte:head>
-  <title>{lanzamiento ? `${lanzamiento.title} — Biblioteca Discótica` : 'Lanzamiento — Biblioteca Discótica'}</title>
+  <title>{lanzamiento ? `${lanzamiento.title} — Biblioteca Discótica` : t('ficha.lanzamientoBibliotecaDiscotica')}</title>
 </svelte:head>
 
 {#if cargando}
   <div class="cargando">
-    <LoadingIndicator label="Cargando lanzamiento" />
+    <LoadingIndicator label={t('ficha.cargandoLanzamiento')} />
   </div>
 {:else if lanzamiento}
   <div class="ficha-pagina">
@@ -83,7 +84,7 @@
   </div>
 {:else}
   <PageLayout container="narrow">
-    <ErrorState heading="h1" message="No pudimos abrir este lanzamiento" detail={mensajeError} actionLabel="Volver al catálogo" actionHref="/" />
+    <ErrorState heading="h1" message={t('ficha.noPudimosAbrirEsteLanzamiento')} detail={mensajeError} actionLabel={t('comun.volverAlCatalogo')} actionHref="/" />
   </PageLayout>
 {/if}
 

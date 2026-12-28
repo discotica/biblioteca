@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   type Props = {
     label: string;
     value?: string;
@@ -53,7 +54,7 @@
 
 <div class="ui-textarea {className}" class:ui-textarea--error={!!error} class:ui-textarea--disabled={disabled}>
   <label class="ui-textarea__label" class:sr-only={hideLabel} for={inputId}>
-    {label}{#if optional}<span class="ui-textarea__optional">(opcional)</span>{/if}
+    {label}{#if optional}<span class="ui-textarea__optional">{t('comun.opcional')}</span>{/if}
   </label>
   <textarea
     bind:this={element}
@@ -76,7 +77,7 @@
       {#if hint}<p class="ui-textarea__hint" id={hintId}>{hint}</p>{/if}
       {#if maxlength}
         <p class="ui-textarea__count" id={countId} class:ui-textarea__count--limit={length >= maxlength}>
-          {length} de {maxlength}
+          {t('ui.posicionDe', { numero: length, total: maxlength })}
         </p>
       {/if}
     </div>

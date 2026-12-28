@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import Field from './Field.svelte';
   import Icon from './Icon.svelte';
   import IconButton from './IconButton.svelte';
@@ -26,7 +27,7 @@
   };
 
   let {
-    label = 'Contraseña',
+    label = t('comun.contrasena'),
     value = $bindable(''),
     autocomplete = 'new-password',
     rules = DEFAULT_PASSWORD_RULES,
@@ -62,7 +63,7 @@
   {#snippet end()}
     <IconButton
       icon={visible ? 'ojo-tachado' : 'ojo'}
-      label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      label={visible ? t('cuenta.ocultarContrasena') : t('cuenta.mostrarContrasena')}
       size="sm"
       pressed={visible}
       tooltipAlign="end"
@@ -80,7 +81,7 @@
             {/each}
           </span>
           <span class="ui-password__strength-label" id={strengthId} aria-live="polite">
-            {#if evaluation.strength !== 'vacia'}Fortaleza: {STRENGTH_LABELS[evaluation.strength]}{/if}
+            {#if evaluation.strength !== 'vacia'}{t('cuenta.fortaleza', { nivel: STRENGTH_LABELS[evaluation.strength] })}{/if}
           </span>
         </div>
         <ul class="ui-password__rules" id={rulesId}>
@@ -88,8 +89,8 @@
             <li class="ui-password__rule" class:ui-password__rule--met={rule.met}>
               <span class="ui-password__mark">{#if rule.met}<Icon name="check" size="sm" />{:else}<span class="ui-password__pending"></span>{/if}</span>
               <span>
-                {rule.label}{#if !rule.required}<span class="ui-password__advice">· recomendada</span>{/if}
-                <span class="sr-only">{rule.met ? '(cumplida)' : '(pendiente)'}</span>
+                {rule.label}{#if !rule.required}<span class="ui-password__advice">{t('cuenta.recomendada')}</span>{/if}
+                <span class="sr-only">{rule.met ? t('cuenta.reglaCumplida') : t('cuenta.reglaPendiente')}</span>
               </span>
             </li>
           {/each}

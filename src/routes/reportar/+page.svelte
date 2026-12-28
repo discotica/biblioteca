@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -13,7 +14,7 @@
   // lanzamiento se muestra identificado y la categoría parte de "Error de
   // catálogo". Desde el menú global, sin lanzamiento.
 
-  const categoryOptions = REPORT_CATEGORIES.map(([value, label]) => ({ value, label }));
+  const categoryOptions = REPORT_CATEGORIES.map(([value, clave]) => ({ value, label: t(clave) }));
 
   let category = $state<ReportCategory>('technical_bug');
   let description = $state('');
@@ -58,7 +59,7 @@
     } catch (cause: any) {
       screenshot = null;
       input.value = '';
-      error = cause?.message ?? 'No se pudo usar esta captura.';
+      error = cause?.message ?? t('reportar.noSePudoUsarEstaCaptura');
     }
   }
 
@@ -74,56 +75,56 @@
     notice = '';
     descriptionError = '';
     if (!description.trim()) {
-      descriptionError = 'Describe el problema para poder investigarlo.';
+      descriptionError = t('reportar.describeElProblemaParaPoderInvestigarlo');
       document.getElementById('report-description')?.focus();
       return;
     }
     busy = true;
     try {
       const result = await createProblemReport({ category, description, releaseId, screenshot });
-      notice = result.screenshotError ?? 'Tu reporte fue enviado. Gracias por ayudarnos a mejorar la biblioteca.';
+      notice = result.screenshotError ?? t('reportar.tuReporteFueEnviadoGraciasPor');
       description = '';
       clearFile();
     } catch (cause: any) {
-      error = cause?.message ?? 'No se pudo enviar el reporte. Intenta de nuevo.';
+      error = cause?.message ?? t('reportar.noSePudoEnviarElReporte');
     } finally {
       busy = false;
     }
   }
 </script>
 
-<svelte:head><title>Reportar un problema — Discótica</title></svelte:head>
+<svelte:head><title>{t('reportar.reportarUnProblemaDiscotica')}</title></svelte:head>
 
 <AccesoPagina contenedor="narrow" alinea="arriba">
-  <FormPanel as="form" size="wide" onsubmit={submit} novalidate aria-label="Reportar un problema">
-    <AccesoTitulo titulo="Reportar un problema" />
+  <FormPanel as="form" size="wide" onsubmit={submit} novalidate aria-label={t('comun.reportarUnProblema')}>
+    <AccesoTitulo titulo={t('comun.reportarUnProblema')} />
 
     {#if releaseId}
-      <section class="reportar__release" aria-label="Lanzamiento del reporte">
+      <section class="reportar__release" aria-label={t('reportar.lanzamientoDelReporte')}>
         {#if releaseState === 'ready' && release}
           <div class="reportar__cover"><Cover src={release.coverUrl} alt="" radius="sm" loading="eager" /></div>
           <div class="reportar__release-text">
-            <span class="reportar__release-kicker">Lanzamiento</span>
+            <span class="reportar__release-kicker">{t('comun.lanzamiento')}</span>
             <strong>{release.title}</strong>
             {#if releaseArtists}<span>{releaseArtists}</span>{/if}
           </div>
-          <Button variant="link" size="sm" href={`/lanzamiento/${release.slug}`}>Ver ficha</Button>
+          <Button variant="link" size="sm" href={`/lanzamiento/${release.slug}`}>{t('reportar.verFicha')}</Button>
         {:else if releaseState === 'loading'}
           <Skeleton variant="row" class="reportar__skeleton" />
         {:else}
-          <p class="reportar__release-text">Este reporte incluye el lanzamiento desde el que llegaste.</p>
+          <p class="reportar__release-text">{t('reportar.esteReporteIncluyeElLanzamientoDesde')}</p>
         {/if}
       </section>
     {/if}
 
-    <Select label="Categoría" id="report-category" options={categoryOptions} bind:value={category} />
+    <Select label={t('reportar.categoria')} id="report-category" options={categoryOptions} bind:value={category} />
     <Textarea
-      label="Descripción"
+      label={t('comun.descripcion')}
       id="report-description"
       bind:value={description}
       rows={5}
       maxlength={5000}
-      placeholder="Cuéntanos qué pasó"
+      placeholder={t('reportar.cuentanosQuePaso')}
       error={descriptionError}
       required
     />
@@ -135,34 +136,34 @@
         id="report-screenshot"
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        aria-label="Captura de pantalla"
+        aria-label={t('reportar.capturaDePantalla')}
         tabindex="-1"
         onchange={chooseFile}
       />
       <div class="reportar__file-row">
-        <Button variant="secondary" icon="agregar" onclick={() => fileInput?.click()}>{screenshot ? 'Cambiar captura' : 'Añadir captura'}</Button>
+        <Button variant="secondary" icon="agregar" onclick={() => fileInput?.click()}>{screenshot ? t('reportar.cambiarCaptura') : t('reportar.anadirCaptura')}</Button>
         {#if screenshot}
           <span class="reportar__file-name" aria-live="polite">{screenshot.name}</span>
-          <Button variant="ghost" size="sm" onclick={clearFile}>Quitar<span class="sr-only"> la captura</span></Button>
+          <Button variant="ghost" size="sm" onclick={clearFile}>{t('comun.quitar')}<span class="sr-only"> {t('reportar.laCaptura')}</span></Button>
         {/if}
       </div>
     </div>
 
     <!-- Verificado contra technicalReportContext (problemReports.ts): ruta, fecha, versión, fuente, navegador, viewport, idioma y conexión. Ninguna cookie. -->
-    <p class="reportar__hint">Incluimos datos técnicos de la página. Nunca cookies.</p>
+    <p class="reportar__hint">{t('reportar.incluimosDatosTecnicosDeLaPagina')}</p>
 
     {#if error}<Notice tone="error">{error}</Notice>{/if}
     {#if notice}
       <Notice tone="success">
         {notice}
         {#snippet actions()}
-          {#if release}<Button variant="secondary" size="sm" href={`/lanzamiento/${release.slug}`}>Volver al lanzamiento</Button>{/if}
+          {#if release}<Button variant="secondary" size="sm" href={`/lanzamiento/${release.slug}`}>{t('reportar.volverAlLanzamiento')}</Button>{/if}
         {/snippet}
       </Notice>
     {/if}
 
     {#snippet actions()}
-      <Button type="submit" size="form" block loading={busy}>{busy ? 'Enviando…' : 'Enviar reporte'}</Button>
+      <Button type="submit" size="form" block loading={busy}>{busy ? t('comun.enviando') : t('reportar.enviarReporte')}</Button>
     {/snippet}
   </FormPanel>
 </AccesoPagina>

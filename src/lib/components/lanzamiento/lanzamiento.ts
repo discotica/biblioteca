@@ -5,6 +5,7 @@
 import { normalizeReleaseDate, type ArtistCredit, type Release, type ReleaseDateValue } from '$lib/domain/releases';
 import { createSearchState, parseSearchState, serializeSearchState } from '$lib/domain/searchState';
 import { removeBetaInvitationParams, withoutBetaInvitationSearch } from '$lib/domain/betaInvitation';
+import { t } from '$lib/i18n';
 import { slugify } from '$lib/utils/slugify';
 import { slugFromLanzamiento } from '$lib/utils/slugLanzamiento';
 
@@ -33,12 +34,10 @@ export type ReleaseSummary = {
   radar: Release['radar'];
 };
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
 function shortDate({ iso, display }: ReleaseDateValue): string {
   if (!iso) return display;
   const [year, month, day] = iso.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
+  return `${day} ${t('comun.mesesCortos').split(',')[month - 1]} ${year}`;
 }
 
 const text = (value: unknown) => (value ?? '').toString().trim();

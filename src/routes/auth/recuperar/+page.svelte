@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tPartes } from '$lib/i18n';
   import AbrirCorreo from '$lib/components/account/AbrirCorreo.svelte';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
   import AccesoTitulo from '$lib/components/account/AccesoTitulo.svelte';
@@ -16,7 +17,7 @@
     error = '';
     const target = email.trim();
     if (!target.includes('@')) {
-      error = 'Escribe el correo de tu cuenta.';
+      error = t('recuperar.escribeElCorreoDeTuCuenta');
       return;
     }
     loading = true;
@@ -27,40 +28,41 @@
     // Solo el límite de envíos se distingue; cualquier otro resultado muestra
     // la misma confirmación, exista o no la cuenta.
     if (err && (err.status === 429 || err.code?.startsWith('over_'))) {
-      error = 'Espera unos minutos antes de pedir otro enlace.';
+      error = t('recuperar.esperaUnosMinutosAntesDePedir');
       return;
     }
     sent = true;
   }
+  const siTieneCuenta = tPartes('recuperar.siTieneCuenta', 'correo');
 </script>
 
 <svelte:head>
-  <title>Recuperar contraseña — Biblioteca Discótica</title>
+  <title>{t('recuperar.recuperarContrasenaBibliotecaDiscotica')}</title>
 </svelte:head>
 
 <!-- Tablero M: panel de 480 sobre la huella gris. Al enviar, pasa a «Revisa tu correo». -->
 <AccesoPagina contenedor="narrow" alinea="centro">
   {#if sent}
     <FormPanel size="narrow">
-      <AccesoTitulo titulo="Revisa tu correo">
-        Si <strong>{email.trim()}</strong> tiene una cuenta, te llegará un enlace en unos minutos. Si no lo ves, busca en spam.
+      <AccesoTitulo titulo={t('comun.revisaTuCorreo')}>
+        {siTieneCuenta[0]}<strong>{email.trim()}</strong>{siTieneCuenta[1]}
       </AccesoTitulo>
       <AbrirCorreo />
 
       {#snippet actions()}
-        <button type="button" class="recuperar__enlace" onclick={() => (sent = false)}>Usar otro correo</button>
+        <button type="button" class="recuperar__enlace" onclick={() => (sent = false)}>{t('comun.usarOtroCorreo')}</button>
       {/snippet}
     </FormPanel>
   {:else}
     <FormPanel as="form" size="narrow" onsubmit={recover} novalidate>
-      <AccesoTitulo titulo="Recuperar contraseña">Te enviamos un enlace para elegir una nueva.</AccesoTitulo>
-      <Field label="Correo" type="email" name="email" autocomplete="email" placeholder="tu@correo.com" bind:value={email} required />
+      <AccesoTitulo titulo={t('recuperar.recuperarContrasena')}>{t('recuperar.teEnviamosUnEnlaceParaElegir')}</AccesoTitulo>
+      <Field label={t('comun.correo')} type="email" name="email" autocomplete="email" placeholder={t('comun.ejemploCorreo')} bind:value={email} required />
       {#if error}<Notice tone="error">{error}</Notice>{/if}
 
       {#snippet actions()}
         <div class="recuperar__acciones">
-          <Button type="submit" size="form" block {loading}>Enviar enlace</Button>
-          <a class="recuperar__enlace" href="/auth/login">Volver a entrar</a>
+          <Button type="submit" size="form" block {loading}>{t('comun.enviarEnlace')}</Button>
+          <a class="recuperar__enlace" href="/auth/login">{t('recuperar.volverAEntrar')}</a>
         </div>
       {/snippet}
     </FormPanel>

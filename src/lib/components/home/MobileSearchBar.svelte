@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Línea 1 del inicio en móvil (E15, U10): es la única línea sticky y su
   // visibilidad la decide mobileSearchChrome, que la congela con el campo
   // enfocado o el teclado abierto.
@@ -37,7 +38,7 @@
     document.documentElement.style.setProperty('--search-reserve', `${mobile ? anchorHeight : 0}px`);
   }
 
-  $: filtersLabel = count > 0 ? `Filtros, ${count} ${count === 1 ? 'activo' : 'activos'}` : 'Filtros';
+  $: filtersLabel = count > 0 ? t('catalogo.filtrosActivosN', { n: count }) : t('catalogo.filtros');
 
   // Las sugerencias no pasan del borde visible: con el teclado abierto, del
   // viewport visual.
@@ -78,7 +79,7 @@
   <div
     class="mobile-search-row"
     role="search"
-    aria-label="Catálogo"
+    aria-label={t('catalogo.catalogo')}
     bind:this={row}
     style:--busqueda-dropdown-max-h={suggestionsMaxHeight}
     on:focusin={measureSuggestions}
@@ -87,7 +88,7 @@
       <SearchCombobox
         id="busqueda-movil"
         size="md"
-        placeholder="Buscar"
+        placeholder={t('catalogo.buscar')}
         {lanzamientos}
         {valores}
         bind:inputEl
@@ -110,7 +111,7 @@
         <span class="mobile-search-badge" aria-hidden="true">{count}</span>
       {/if}
     </span>
-    <ViewToggle value={view} label="Vista de resultados" onchange={(mode) => dispatch('view', mode)} />
+    <ViewToggle value={view} label={t('catalogo.vistaDeResultados')} onchange={(mode) => dispatch('view', mode)} />
   </div>
 </div>
 

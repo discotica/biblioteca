@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nombreGenero, nombrePais, nombreSello, porNombreVisible, t } from '$lib/i18n';
   import { onMount, tick } from 'svelte';
   import { goto, pushState } from '$app/navigation';
   import { page } from '$app/state';
@@ -70,7 +71,7 @@
   type StepState = { sugerirPaso?: ContributionStep };
 
   const editorialEnabled = import.meta.env.VITE_EDITORIAL_ENABLED === 'true';
-  const SOURCE_ERROR = 'Usa una URL HTTPS de Bandcamp, Spotify o SoundCloud.';
+  const SOURCE_ERROR = t('sugerir.usaUnaUrlHttpsDeBandcamp');
   const FIELD_IDS: Record<ContributionField, string> = {
     source: 'source-url',
     title: 'title',
@@ -82,7 +83,7 @@
     label: 'label',
     radar: 'radar'
   };
-  const typeOptions = [{ value: '', label: 'Selecciona y confirma' }, ...RELEASE_TYPE_OPTIONS];
+  const typeOptions = [{ value: '', label: t('sugerir.seleccionaYConfirma') }, ...RELEASE_TYPE_OPTIONS];
   const emptyRadar = (): ContributionRadar => ({ experimental: 0, denso: 0, sintetico: 0, bailable: 0, rapido: 0 });
 
   let sourceUrl = $state('');
@@ -149,9 +150,9 @@
   const done = $derived(
     savedEdit
       ? {
-          title: 'Cambios guardados',
-          text: 'Tu propuesta sigue pendiente de revisión, con los cambios. Puedes editarla hasta que el equipo la tome.',
-          actions: [{ label: 'Ver mis aportes', href: '/mis-aportes', variant: 'secondary' as const }]
+          title: t('sugerir.cambiosGuardados'),
+          text: t('sugerir.tuPropuestaSiguePendienteDeRevision'),
+          actions: [{ label: t('sugerir.verMisAportes'), href: '/mis-aportes', variant: 'secondary' as const }]
         }
       : doneScreen(role, created ? studioReleaseHref(created.release_id) : null)
   );
@@ -186,7 +187,7 @@
       }, 200);
     }
   }
-  const asOptions = (names: string[]) => names.map((name) => ({ value: name, label: name }));
+  const asOptions = (names: string[], visible = (name: string) => name) => names.map((name) => ({ value: name, label: visible(name) }));
   const primarySearch = new NameSearch(searchArtistNames);
   const collaboratorSearch = new NameSearch(searchArtistNames);
   const labelSearch = new NameSearch(searchLabelNames);
@@ -194,7 +195,7 @@
   $effect(() => collaboratorSearch.run(collaboratorSearch.query));
   $effect(() => labelSearch.run(labelSearch.query));
   // «Independiente» siempre arriba (U19), también antes de escribir.
-  const labelOptions = $derived(asOptions(pinIndependent(labelSearch.found)));
+  const labelOptions = $derived(asOptions(pinIndependent(labelSearch.found), nombreSello));
 
   /**
    * Aviso de nombres parecidos (U19): un artista o sello que no está en el catálogo se crea al
@@ -294,8 +295,8 @@
   onMount(async () => {
     loadContributionDictionaries()
       .then((values) => {
-        genreOptions = asOptions(values.genres);
-        countryOptions = asOptions(values.countries);
+        genreOptions = asOptions(porNombreVisible(values.genres, nombreGenero), nombreGenero);
+        countryOptions = asOptions(porNombreVisible(values.countries, nombrePais), nombrePais);
       })
       // Sin la lista no se puede elegir; el servidor rechaza cualquier valor de fuera.
       .catch(() => {});
@@ -311,7 +312,7 @@
       role = await loadProfileRole($user.id);
     } catch (cause: any) {
       role = '';
-      error = cause?.message || 'No se pudieron comprobar tus permisos.';
+      error = cause?.message || t('sugerir.noSePudieronComprobarTusPermisos');
     } finally {
       roleLoaded = true;
     }
@@ -324,14 +325,14 @@
       const contribution = await loadContribution(requestedId);
       // Propias: borrador, cambios pedidos o enviada (U19). Enviada y ya tomada, solo para mirar.
       if (!contribution || contribution.author_id !== $user.id || !['draft', 'changes_requested', 'pending', 'ready_for_admin'].includes(contribution.status)) {
-        throw new Error('Este borrador no está disponible para edición.');
+        throw new Error(t('sugerir.esteBorradorNoEstaDisponiblePara'));
       }
       populate(contribution);
       if (contribution.status === 'ready_for_admin' || (contribution.status === 'pending' && contribution.taken_at)) {
         lockedReason = describeContributionError({ message: 'contribution_taken' })!.message;
       }
     } catch (cause: any) {
-      error = cause?.message || 'No se pudo cargar el borrador.';
+      error = cause?.message || t('sugerir.noSePudoCargarElBorrador');
     } finally {
       loadingDraft = false;
     }
@@ -386,7 +387,7 @@
     const field = described?.field && described.field in FIELD_IDS ? (described.field as ContributionField) : null;
     if (described && field) {
       fieldErrors = { [field]: described.message };
-      await showFieldError(field, 'Revisa los campos indicados.');
+      await showFieldError(field, t('sugerir.revisaLosCamposIndicados'));
       return;
     }
     error = described?.message || cause?.message || fallback;
@@ -439,7 +440,7 @@
       const errors = errorsForStep(contributionFieldErrors(sourceUrl, payload()), 2);
       fieldErrors = errors;
       if (Object.keys(errors).length) {
-        error = 'Revisa los campos obligatorios indicados.';
+        error = t('sugerir.revisaLosCamposObligatoriosIndicados');
         await focusField(firstInvalidField(errors));
         return;
       }
@@ -475,9 +476,9 @@
         : await createContributionDraft(requestInput());
       draftId = contribution.id;
       resumedStatus = 'draft';
-      saved = 'Borrador guardado. Puedes retomarlo desde tu perfil.';
+      saved = t('sugerir.borradorGuardadoPuedesRetomarloDesdeTu');
     } catch (cause: any) {
-      await showServerError(cause, 'No se pudo guardar el borrador.');
+      await showServerError(cause, t('sugerir.noSePudoGuardarElBorrador'));
     } finally {
       busy = '';
     }
@@ -491,7 +492,7 @@
     const errors = contributionFieldErrors(sourceUrl, payload());
     fieldErrors = errors;
     if (firstStepWithError(errors)) {
-      await showFieldError(firstInvalidField(errors), 'Revisa los campos obligatorios indicados.');
+      await showFieldError(firstInvalidField(errors), t('sugerir.revisaLosCamposObligatoriosIndicados'));
       return;
     }
     busy = 'submit';
@@ -518,7 +519,7 @@
         if (stored) populate(stored);
         lockedReason = describeContributionError(cause)!.message;
       }
-      else await showServerError(cause, isAdmin ? 'No se pudo crear el borrador. Intenta de nuevo.' : 'No se pudo enviar la propuesta. Intenta de nuevo.');
+      else await showServerError(cause, isAdmin ? t('sugerir.noSePudoCrearElBorrador') : t('sugerir.noSePudoEnviarLaPropuesta'));
     } finally {
       busy = '';
     }
@@ -570,9 +571,9 @@
   const radarLine = $derived(radarSummary(radar));
 </script>
 
-<svelte:head><title>Sugerir un lanzamiento — Discótica</title></svelte:head>
+<svelte:head><title>{t('sugerir.sugerirUnLanzamientoDiscotica')}</title></svelte:head>
 
-{#snippet summaryRow(term: string, value: string, empty = 'Sin indicar')}
+{#snippet summaryRow(term: string, value: string, empty = t('sugerir.sinIndicar'))}
   <div class="sugerir__row">
     <dt>{term}</dt>
     <dd class:sugerir__empty={!value}>{value || empty}</dd>
@@ -582,11 +583,11 @@
 <!-- Nombres nuevos con parecidos en el catálogo (U19): elegir el existente evita el duplicado. -->
 {#snippet similarWarning(field: 'primary' | 'collaborators' | 'label', values: string[], checker: SimilarNames)}
   {#each clean(values).filter((name) => checker.of(name).length) as name (name)}
-    <Notice class="sugerir__similar" title={`«${name}» no está en el catálogo y se creará como nuevo.`}>
-      Hay nombres parecidos. Si es el mismo, usa el que ya existe.
+    <Notice class="sugerir__similar" title={t('sugerir.seCreaNuevo', { nombre: name })}>
+      {t('sugerir.hayNombresParecidosSiEsEl')}
       {#snippet actions()}
         {#each checker.of(name) as other (other)}
-          <Button variant="link" size="sm" onclick={() => useExisting(field, name, other)}>Usar «{other}»</Button>
+          <Button variant="link" size="sm" onclick={() => useExisting(field, name, other)}>{t('sugerir.usar', { nombre: other })}</Button>
         {/each}
       {/snippet}
     </Notice>
@@ -596,48 +597,48 @@
 <!-- Tablero M (U33): un solo panel de 576 sobre el campo de puntos; el progreso, en cuatro barritas. El flujo es el de U13/U19. -->
 <AccesoPagina contenedor="narrow" alinea="arriba">
 <FormPanel size="wide" class="sugerir">
-  <AccesoTitulo titulo="Sugerir un lanzamiento" />
+  <AccesoTitulo titulo={t('comun.sugerirUnLanzamiento')} />
   {#if !editorialEnabled}
     <section class="sugerir__gate">
-      <h2>Sugerencias temporalmente cerradas</h2>
-      <p>Esta función todavía no está habilitada en este entorno.</p>
+      <h2>{t('sugerir.sugerenciasTemporalmenteCerradas')}</h2>
+      <p>{t('sugerir.estaFuncionTodaviaNoEstaHabilitada')}</p>
     </section>
   {:else if !$user}
     <section class="sugerir__gate">
-      <h2>Inicia sesión para proponer</h2>
-      <p>Necesitas una cuenta para sugerir lanzamientos y seguir su revisión.</p>
+      <h2>{t('sugerir.iniciaSesionParaProponer')}</h2>
+      <p>{t('sugerir.necesitasUnaCuentaParaSugerirLanzamientos')}</p>
       <div class="sugerir__gate-actions">
-        <Button href={loginHref}>Entrar</Button>
-        <Button variant="secondary" href="/auth/registro">Crear una cuenta</Button>
+        <Button href={loginHref}>{t('comun.entrar')}</Button>
+        <Button variant="secondary" href="/auth/registro">{t('sugerir.crearUnaCuenta')}</Button>
       </div>
     </section>
   {:else if roleLoaded && !role}
     <section class="sugerir__gate" role="alert">
-      <h2>No puedes crear propuestas</h2>
-      <p>Tu perfil no tiene un rol habilitado para este flujo.</p>
+      <h2>{t('sugerir.noPuedesCrearPropuestas')}</h2>
+      <p>{t('sugerir.tuPerfilNoTieneUnRol')}</p>
     </section>
   {:else if loadingDraft}
-    <LoadingIndicator label="Cargando borrador" />
+    <LoadingIndicator label={t('sugerir.cargandoBorrador')} />
   {:else if lockedReason}
     <section class="sugerir__locked" aria-labelledby="locked-title">
-      <Notice tone="warning" title={lockedReason}>Esto es lo que está guardado, con las correcciones del equipo. La decisión aparecerá en Mis aportes.</Notice>
+      <Notice tone="warning" title={lockedReason}>{t('sugerir.estoEsLoQueEstaGuardado')}</Notice>
       <section class="sugerir__summary" aria-labelledby="locked-title">
-        <header><h2 id="locked-title" class="sugerir__locked-title">{title.trim() || 'Propuesta sin título'}</h2></header>
+        <header><h2 id="locked-title" class="sugerir__locked-title">{title.trim() || t('sugerir.propuestaSinTitulo')}</h2></header>
         <dl>
-          {@render summaryRow('Fuente', sourceUrl)}
-          {@render summaryRow('Artistas principales', list(primaryArtists))}
-          {@render summaryRow('Colaboradores', list(collaborators))}
-          {@render summaryRow('Tipo', typeLabel)}
-          {@render summaryRow('Fecha', releaseDate)}
-          {@render summaryRow('Géneros', list(genres))}
-          {@render summaryRow('Países', list(countries))}
-          {@render summaryRow('Sello', label)}
-          {@render summaryRow('Radar', radarLine, 'Sin marcar')}
-          {@render summaryRow('Nota', teamNote.trim(), 'Sin nota')}
+          {@render summaryRow(t('sugerir.fuente'), sourceUrl)}
+          {@render summaryRow(t('comun.artistasPrincipales'), list(primaryArtists))}
+          {@render summaryRow(t('comun.colaboradores'), list(collaborators))}
+          {@render summaryRow(t('comun.tipo'), typeLabel)}
+          {@render summaryRow(t('comun.fecha'), releaseDate)}
+          {@render summaryRow(t('comun.generos'), list(genres.map(nombreGenero)))}
+          {@render summaryRow(t('sugerir.paises'), list(countries.map(nombrePais)))}
+          {@render summaryRow(t('comun.sello'), nombreSello(label))}
+          {@render summaryRow(t('comun.radar'), radarLine, t('sugerir.sinMarcar'))}
+          {@render summaryRow(t('sugerir.nota'), teamNote.trim(), t('sugerir.sinNota'))}
         </dl>
       </section>
       <div class="sugerir__gate-actions">
-        <Button variant="secondary" href="/mis-aportes">Ver mis aportes</Button>
+        <Button variant="secondary" href="/mis-aportes">{t('sugerir.verMisAportes')}</Button>
       </div>
     </section>
   {:else if success}
@@ -657,42 +658,42 @@
     </section>
   {:else}
     <!-- Cuatro barritas, sin números ni «1 de 4». El nombre del paso queda para lectores de pantalla. -->
-    <ol class="sugerir__steps" aria-label="Pasos">
+    <ol class="sugerir__steps" aria-label={t('sugerir.pasos')}>
       {#each CONTRIBUTION_STEPS as item (item.step)}
         <li
           class:is-current={item.step === step}
           class:is-done={item.step < step}
           aria-current={item.step === step ? 'step' : undefined}
         >
-          <span class="sr-only">{item.label}{#if item.step < step}, completado{/if}</span>
+          <span class="sr-only">{item.label}{#if item.step < step}{t('sugerir.completado')}{/if}</span>
         </li>
       {/each}
     </ol>
 
     <form class="sugerir__form" novalidate onsubmit={(event) => { event.preventDefault(); void continuar(); }}>
       <h2 class="sugerir__step-title" class:sr-only={step === 1} tabindex="-1" bind:this={stepHeading}>
-        <span class="sr-only">Paso {step} de 4: </span>{CONTRIBUTION_STEPS[step - 1].label}
+        <span class="sr-only">{t('sugerir.pasoDe4', { paso: step })} </span>{CONTRIBUTION_STEPS[step - 1].label}
       </h2>
 
       {#if error}<Notice tone="error">{error}</Notice>{/if}
       {#if resumedStatus === 'changes_requested'}
-        <Notice title="Cambios solicitados">
-          {reviewerNote || 'Actualiza la propuesta y vuelve a enviarla.'}
+        <Notice title={t('sugerir.cambiosSolicitados')}>
+          {reviewerNote || t('sugerir.actualizaLaPropuestaYVuelveA')}
         </Notice>
       {:else if editingSubmitted}
-        <Notice title="Propuesta enviada">Puedes editarla mientras nadie del equipo la haya tomado.</Notice>
+        <Notice title={t('sugerir.propuestaEnviada')}>{t('sugerir.puedesEditarlaMientrasNadieDelEquipo')}</Notice>
       {/if}
 
       {#if step === 1}
         <div class="sugerir__source">
           <Field
-            label="Enlace de la fuente"
+            label={t('sugerir.enlaceDeLaFuente')}
             type="url"
             id={FIELD_IDS.source}
             bind:value={sourceUrl}
             bind:element={sourceInput}
             placeholder="https://artista.bandcamp.com/album/…"
-            hint="Bandcamp, Spotify o SoundCloud. Recomendamos Bandcamp cuando esté disponible."
+            hint={t('sugerir.fuentesAdmitidas')}
             error={fieldErrors.source}
             autocomplete="url"
             required
@@ -700,32 +701,32 @@
         </div>
         {#if duplicate && sourceUnchanged}
           <Notice class="sugerir__duplicate" title={duplicate.text}>
-            Revisa lo que ya existe antes de seguir.
+            {t('sugerir.revisaLoQueYaExisteAntes')}
             {#snippet actions()}
               {#if duplicate?.link}<Button variant="link" size="sm" href={duplicate.link.href}>{duplicate.link.label}</Button>{/if}
             {/snippet}
           </Notice>
         {/if}
       {:else if step === 2}
-        <p class="sugerir__lead">Comprueba lo que detectamos y completa lo que falte.</p>
+        <p class="sugerir__lead">{t('sugerir.compruebaLoQueDetectamosYCompleta')}</p>
         {#if detectionState === 'unavailable'}
-          <Notice title="Información no disponible.">
-            Puedes completar la propuesta manualmente; lo que ya escribiste se conserva.
+          <Notice title={t('sugerir.informacionNoDisponible')}>
+            {t('sugerir.puedesCompletarLaPropuestaManualmenteLo')}
           </Notice>
         {/if}
         {#if detectedMetadata.cover_url}
           <figure class="sugerir__evidence">
             <div class="sugerir__evidence-cover">
-              <Cover src={String(detectedMetadata.cover_url)} alt="Portada detectada, pendiente de verificación" radius="sm" loading="eager" />
+              <Cover src={String(detectedMetadata.cover_url)} alt={t('sugerir.portadaDetectadaPendienteDeVerificacion')} radius="sm" loading="eager" />
             </div>
-            <figcaption>Portada detectada como evidencia de solo lectura; el equipo la verificará.</figcaption>
+            <figcaption>{t('sugerir.portadaDetectadaComoEvidenciaDeSolo')}</figcaption>
           </figure>
         {/if}
 
-        <Field label="Título" id={FIELD_IDS.title} bind:value={title} maxlength={200} error={fieldErrors.title} required />
+        <Field label={t('sugerir.titulo')} id={FIELD_IDS.title} bind:value={title} maxlength={200} error={fieldErrors.title} required />
         <div class="sugerir__group">
           <Combobox
-            label="Artistas principales"
+            label={t('comun.artistasPrincipales')}
             id={FIELD_IDS.primary_artists}
             options={asOptions(primarySearch.found)}
             bind:value={primaryArtists}
@@ -734,7 +735,7 @@
             loading={primarySearch.loading}
             allowCreate
             oncreate={artistNames.check}
-            placeholder="Busca o escribe un nombre"
+            placeholder={t('sugerir.buscaOEscribeUnNombre')}
             error={fieldErrors.primary_artists}
             required
           />
@@ -742,7 +743,7 @@
         </div>
         <div class="sugerir__group">
           <Combobox
-            label="Colaboradores"
+            label={t('comun.colaboradores')}
             options={asOptions(collaboratorSearch.found)}
             bind:value={collaborators}
             bind:query={collaboratorSearch.query}
@@ -750,45 +751,45 @@
             loading={collaboratorSearch.loading}
             allowCreate
             oncreate={artistNames.check}
-            placeholder="Busca o escribe un nombre"
+            placeholder={t('sugerir.buscaOEscribeUnNombre')}
             optional
           />
           {@render similarWarning('collaborators', collaborators, artistNames)}
         </div>
         <div class="sugerir__pair">
           <Select
-            label="Tipo"
+            label={t('comun.tipo')}
             id={FIELD_IDS.release_type}
             options={typeOptions}
             bind:value={releaseType}
-            hint={detectedMetadata.type ? `La fuente sugiere “${detectedMetadata.type}”; confírmalo manualmente.` : undefined}
+            hint={detectedMetadata.type ? t('sugerir.laFuenteSugiere', { tipo: detectedMetadata.type }) : undefined}
             error={fieldErrors.release_type}
           />
-          <Field label="Fecha" type="date" id={FIELD_IDS.release_date} bind:value={releaseDate} error={fieldErrors.release_date} required />
+          <Field label={t('comun.fecha')} type="date" id={FIELD_IDS.release_date} bind:value={releaseDate} error={fieldErrors.release_date} required />
         </div>
         <div class="sugerir__pair">
           <Combobox
-            label="Géneros"
+            label={t('comun.generos')}
             id={FIELD_IDS.genres}
             options={genreOptions}
             bind:value={genres}
-            placeholder="Selecciona uno o más valores"
+            placeholder={t('sugerir.seleccionaUnoOMasValores')}
             error={fieldErrors.genres}
             required
           />
           <Combobox
-            label="Países"
+            label={t('sugerir.paises')}
             id={FIELD_IDS.countries}
             options={countryOptions}
             bind:value={countries}
-            placeholder="Selecciona uno o más valores"
+            placeholder={t('sugerir.seleccionaUnoOMasValores')}
             error={fieldErrors.countries}
             required
           />
         </div>
         <div class="sugerir__group">
           <Combobox
-            label="Sello"
+            label={t('comun.sello')}
             id={FIELD_IDS.label}
             options={labelOptions}
             bind:value={labelValue}
@@ -798,8 +799,8 @@
             single
             allowCreate
             oncreate={labelNames.check}
-            placeholder="Selecciona o escribe un sello"
-            hint="Si es autoeditado, elige «Independiente»."
+            placeholder={t('sugerir.seleccionaOEscribeUnSello')}
+            hint={t('sugerir.siEsAutoeditadoEligeIndependiente')}
             error={fieldErrors.label}
             required
           />
@@ -813,39 +814,39 @@
           aria-labelledby="radar-label"
           aria-describedby={fieldErrors.radar ? 'radar-hint radar-error' : 'radar-hint'}
         >
-          <span class="sugerir__radar-label" id="radar-label">Radar</span>
+          <span class="sugerir__radar-label" id="radar-label">{t('comun.radar')}</span>
           <div class="sugerir__radar-box" class:sugerir__radar-box--error={!!fieldErrors.radar}>
             <RadarPips bind:value={radar} spine={false} onchange={onRadar} />
             <div class="sugerir__radar-chart" aria-hidden="true"><RadarVisual valores={radar} /></div>
           </div>
-          <p class="sugerir__radar-hint" id="radar-hint">Cómo suena, del 1 al 5 en cada eje.</p>
+          <p class="sugerir__radar-hint" id="radar-hint">{t('sugerir.comoSuenaDel1Al5')}</p>
           {#if fieldErrors.radar}<p class="sugerir__radar-error" id="radar-error">{fieldErrors.radar}</p>{/if}
         </div>
       {:else if step === 3}
         <Textarea
-          label={isAdmin ? 'Observación del cambio' : 'Nota para el equipo'}
+          label={isAdmin ? t('sugerir.observacionDelCambio') : t('sugerir.notaParaElEquipo')}
           id="team-note"
           bind:value={teamNote}
           rows={6}
           maxlength={3000}
           hint={isAdmin
-            ? 'Queda en el historial del Estudio. Si la dejas vacía, se usa «Alta desde Sugerir».'
-            : 'Contexto, créditos o cualquier dato que ayude a revisar la propuesta. Puedes enviarla sin nota.'}
+            ? t('sugerir.quedaEnElHistorialDelEstudio')
+            : t('sugerir.contextoCreditosOCualquierDatoQue')}
           optional
         />
       {:else}
-        <p class="sugerir__lead">{editingSubmitted ? 'Revisa los cambios. La propuesta sigue en la cola con los datos nuevos.' : submitLead(role)}</p>
+        <p class="sugerir__lead">{editingSubmitted ? t('sugerir.revisaLosCambiosLaPropuestaSigue') : submitLead(role)}</p>
         <section class="sugerir__summary" aria-labelledby="summary-source">
           <header>
-            <h3 id="summary-source">Fuente</h3>
-            <Button variant="link" size="sm" onclick={() => goToStep(1)}>Editar<span class="sr-only"> la fuente</span></Button>
+            <h3 id="summary-source">{t('sugerir.fuente')}</h3>
+            <Button variant="link" size="sm" onclick={() => goToStep(1)}>{t('comun.editar')}<span class="sr-only"> {t('sugerir.laFuente')}</span></Button>
           </header>
           <p class="sugerir__source-link"><a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceUrl}</a></p>
         </section>
         <section class="sugerir__summary" aria-labelledby="summary-data">
           <header>
-            <h3 id="summary-data">Datos</h3>
-            <Button variant="link" size="sm" onclick={() => goToStep(2)}>Editar<span class="sr-only"> los datos</span></Button>
+            <h3 id="summary-data">{t('sugerir.datos')}</h3>
+            <Button variant="link" size="sm" onclick={() => goToStep(2)}>{t('comun.editar')}<span class="sr-only"> {t('sugerir.losDatos')}</span></Button>
           </header>
           <div class="sugerir__summary-body">
             {#if detectedMetadata.cover_url}
@@ -854,24 +855,24 @@
               </div>
             {/if}
             <dl>
-              {@render summaryRow('Título', title.trim())}
-              {@render summaryRow('Artistas principales', list(primaryArtists))}
-              {@render summaryRow('Colaboradores', list(collaborators))}
-              {@render summaryRow('Tipo', typeLabel)}
-              {@render summaryRow('Fecha', releaseDate)}
-              {@render summaryRow('Géneros', list(genres))}
-              {@render summaryRow('Países', list(countries))}
-              {@render summaryRow('Sello', label)}
-              {@render summaryRow('Radar', radarLine, 'Sin marcar')}
+              {@render summaryRow(t('sugerir.titulo'), title.trim())}
+              {@render summaryRow(t('comun.artistasPrincipales'), list(primaryArtists))}
+              {@render summaryRow(t('comun.colaboradores'), list(collaborators))}
+              {@render summaryRow(t('comun.tipo'), typeLabel)}
+              {@render summaryRow(t('comun.fecha'), releaseDate)}
+              {@render summaryRow(t('comun.generos'), list(genres.map(nombreGenero)))}
+              {@render summaryRow(t('sugerir.paises'), list(countries.map(nombrePais)))}
+              {@render summaryRow(t('comun.sello'), nombreSello(label))}
+              {@render summaryRow(t('comun.radar'), radarLine, t('sugerir.sinMarcar'))}
             </dl>
           </div>
         </section>
         <section class="sugerir__summary" aria-labelledby="summary-note">
           <header>
-            <h3 id="summary-note">{isAdmin ? 'Observación' : 'Nota'}</h3>
-            <Button variant="link" size="sm" onclick={() => goToStep(3)}>Editar<span class="sr-only"> la {isAdmin ? 'observación' : 'nota'}</span></Button>
+            <h3 id="summary-note">{isAdmin ? t('sugerir.observacion') : t('sugerir.nota')}</h3>
+            <Button variant="link" size="sm" onclick={() => goToStep(3)}>{t('comun.editar')}<span class="sr-only"> {isAdmin ? t('sugerir.laObservacion') : t('sugerir.laNota')}</span></Button>
           </header>
-          <p class="sugerir__note" class:sugerir__empty={!teamNote.trim()}>{teamNote.trim() || (isAdmin ? 'Alta desde Sugerir' : 'Sin nota')}</p>
+          <p class="sugerir__note" class:sugerir__empty={!teamNote.trim()}>{teamNote.trim() || (isAdmin ? t('sugerir.altaDesdeSugerir') : t('sugerir.sinNota'))}</p>
         </section>
       {/if}
 
@@ -879,22 +880,22 @@
 
       <div class="sugerir__actions">
         {#if step > 1}
-          <Button variant="secondary" size="form" icon="chevron-izquierda" onclick={atras} disabled={!!busy}>Atrás</Button>
+          <Button variant="secondary" size="form" icon="chevron-izquierda" onclick={atras} disabled={!!busy}>{t('comun.atras')}</Button>
         {/if}
         {#if step > 1 && canSaveDraft}
           <Button variant="ghost" size="form" class="sugerir__save" loading={busy === 'save'} disabled={busy === 'submit'} onclick={guardar}>
-            {busy === 'save' ? 'Guardando…' : 'Guardar borrador'}
+            {busy === 'save' ? t('sugerir.guardando') : t('sugerir.guardarBorrador')}
           </Button>
         {/if}
         {#if step === 1}
           <Button type="submit" size="form" class="sugerir__primary" loading={detectionState === 'loading'} disabled={!!busy} iconEnd={sourceUnchanged ? 'chevron-derecha' : undefined}>
-            {#if detectionState === 'loading'}Leyendo…{:else if sourceUnchanged && duplicate}Continuar igualmente{:else if sourceUnchanged}Continuar{:else}Detectar{/if}
+            {#if detectionState === 'loading'}{t('sugerir.leyendo')}{:else if sourceUnchanged && duplicate}{t('sugerir.continuarIgualmente')}{:else if sourceUnchanged}{t('sugerir.continuar')}{:else}{t('sugerir.detectar')}{/if}
           </Button>
         {:else if step < 4}
-          <Button type="submit" size="form" class="sugerir__primary" iconEnd="chevron-derecha" disabled={!!busy}>Continuar</Button>
+          <Button type="submit" size="form" class="sugerir__primary" iconEnd="chevron-derecha" disabled={!!busy}>{t('sugerir.continuar')}</Button>
         {:else}
           <Button type="submit" size="form" class="sugerir__primary" loading={busy === 'submit'} disabled={busy === 'save' || !roleLoaded}>
-            {busy === 'submit' ? (isAdmin ? 'Creando…' : 'Enviando…') : editingSubmitted ? 'Guardar y reenviar' : submitLabel(role)}
+            {busy === 'submit' ? (isAdmin ? t('sugerir.creando') : t('comun.enviando')) : editingSubmitted ? t('sugerir.guardarYReenviar') : submitLabel(role)}
           </Button>
         {/if}
       </div>

@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { Field } from '$lib/ui';
   import { socialLabel, type SocialFieldErrors } from '$lib/domain/profileSocial';
 
@@ -36,11 +37,11 @@
   // Bandcamp pide el enlace: un nombre suelto no dice si es página de artista o de fan (D1).
   // Los placeholders son los del tablero K (U30): el enlace tal como se pega.
   const PLACEHOLDERS: Record<SocialNetwork, string> = {
-    bandcamp: 'tuusuario.bandcamp.com',
-    soundcloud: 'soundcloud.com/tu_usuario',
-    instagram: 'instagram.com/tu_usuario',
-    x: 'x.com/tu_usuario',
-    facebook: 'facebook.com/tu_usuario'
+    bandcamp: `${t('comun.ejemploUsuario').replace('_', '')}.bandcamp.com`,
+    soundcloud: `soundcloud.com/${t('comun.ejemploUsuario')}`,
+    instagram: `instagram.com/${t('comun.ejemploUsuario')}`,
+    x: `x.com/${t('comun.ejemploUsuario')}`,
+    facebook: `facebook.com/${t('comun.ejemploUsuario')}`
   };
 </script>
 
@@ -52,7 +53,7 @@
       type={network === 'bandcamp' ? 'url' : 'text'}
       bind:value={values[network]}
       placeholder={PLACEHOLDERS[network]}
-      hint={network === 'bandcamp' ? 'Pega el enlace a tu página de artista o de fan.' : undefined}
+      hint={network === 'bandcamp' ? t('cuenta.pegaElEnlaceATuPagina') : undefined}
       error={errors[network]}
       autocapitalize="off"
       autocomplete="off"

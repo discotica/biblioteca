@@ -3,10 +3,10 @@
 // El contrato de E09 (payload y estados) no cambia; esto solo ordena la vista.
 
 export const CONTRIBUTION_STEPS = [
-  { step: 1, label: 'Fuente' },
-  { step: 2, label: 'Revisar datos' },
-  { step: 3, label: 'Nota' },
-  { step: 4, label: 'Enviar' }
+  { step: 1, get label() { return t('sugerir.fuente'); } },
+  { step: 2, get label() { return t('sugerir.revisarDatos'); } },
+  { step: 3, get label() { return t('sugerir.nota'); } },
+  { step: 4, get label() { return t('sugerir.enviar'); } }
 ] as const;
 
 export type ContributionStep = (typeof CONTRIBUTION_STEPS)[number]['step'];
@@ -84,3 +84,4 @@ export function visibleStep(requested: unknown, hasData: boolean, fallback: Cont
   const value = Number(requested);
   return value === 1 || value === 2 || value === 3 || value === 4 ? value : fallback;
 }
+import { t } from '../i18n/index.ts';

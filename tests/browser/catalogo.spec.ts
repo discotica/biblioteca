@@ -336,7 +336,8 @@ test('E04: el menú contiene el foco y se cierra al pulsar fuera sin perder su d
   // recorren en círculo sin salir y Tab lo cierra devolviendo el foco al botón.
   const menu = page.getByRole('menu', { name: 'Menú' });
   const first = menu.getByRole('menuitem', { name: 'Entrar' });
-  const last = menu.getByRole('menuitem', { name: 'Reportar un problema' });
+  // La última parada es la fila de idioma (I6), en la opción marcada.
+  const last = menu.getByRole('menuitemradio', { name: 'Español' });
   // El menú enfoca su primer elemento en un requestAnimationFrame. Sin esperarlo,
   // en una CI lenta ese foco llegaba después de la tecla y lo deshacía.
   await expect(first).toBeFocused();

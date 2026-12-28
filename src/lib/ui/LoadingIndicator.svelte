@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   type Props = {
     /** Texto que se anuncia y, si `showLabel`, se ve en mayúsculas junto a los puntos. */
     label?: string;
@@ -9,7 +10,7 @@
     class?: string;
   };
 
-  let { label = 'Cargando', showLabel = true, size = 'md', decorative = false, class: className = '' }: Props = $props();
+  let { label = t('ui.cargando'), showLabel = true, size = 'md', decorative = false, class: className = '' }: Props = $props();
 </script>
 
 <!-- El indicador actual del catálogo (tres puntos que laten) con los puntos en

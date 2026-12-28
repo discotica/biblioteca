@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   // Barra de consentimiento de analítica (GA4). Solo existe con un ID de
   // medición configurado y mientras la persona no haya elegido. No es modal:
   // no bloquea el sitio ni roba el foco; flota al pie y se puede ignorar.
@@ -12,15 +13,14 @@
 {#if analyticsEnabled && $analyticsConsent === null}
   <section class="consentimiento" aria-labelledby="consentimiento-titulo" data-consentimiento-analitica>
     <div class="consentimiento__texto">
-      <h2 id="consentimiento-titulo" class="consentimiento__titulo">Cookies de analítica</h2>
+      <h2 id="consentimiento-titulo" class="consentimiento__titulo">{t('armazon.cookiesDeAnalitica')}</h2>
       <p>
-        Con tu permiso usamos Google Analytics para saber qué partes de la biblioteca se usan.
-        No las usamos para publicidad. <a href="/privacidad#cookies">Más información</a>
+        {t('armazon.consentimientoTexto')} <a href="/privacidad#cookies">{t('armazon.masInformacion')}</a>
       </p>
     </div>
     <div class="consentimiento__acciones">
-      <Button variant="secondary" size="sm" onclick={() => setAnalyticsConsent('denied')}>Rechazar</Button>
-      <Button variant="secondary" size="sm" onclick={() => setAnalyticsConsent('granted')}>Aceptar</Button>
+      <Button variant="secondary" size="sm" onclick={() => setAnalyticsConsent('denied')}>{t('armazon.rechazar')}</Button>
+      <Button variant="secondary" size="sm" onclick={() => setAnalyticsConsent('granted')}>{t('armazon.aceptar')}</Button>
     </div>
   </section>
 {/if}

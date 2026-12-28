@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { onMount } from 'svelte';
   import AccesoPagina from '$lib/components/account/AccesoPagina.svelte';
   import AccesoTitulo from '$lib/components/account/AccesoTitulo.svelte';
@@ -33,12 +34,12 @@
 
   const title = $derived(
     linkError
-      ? 'El enlace venció'
+      ? t('reset.elEnlaceVencio')
       : otherAddressPending
-        ? 'Falta un paso'
+        ? t('reset.faltaUnPaso')
         : flow === 'recovery' && !checking
-          ? 'Contraseña nueva'
-          : 'Comprobando el enlace'
+          ? t('comun.contrasenaNueva')
+          : t('reset.comprobandoElEnlace')
   );
 
   /** El formulario de la contraseña nueva: solo con el enlace de recuperación ya verificado. */
@@ -89,8 +90,8 @@
     event.preventDefault();
     formError = '';
     errors = {
-      password: passwordValid ? undefined : 'La contraseña necesita 8 caracteres o más.',
-      confirm: confirmPassword === password ? undefined : 'Las contraseñas no coinciden.'
+      password: passwordValid ? undefined : t('comun.laContrasenaNecesita8CaracteresO'),
+      confirm: confirmPassword === password ? undefined : t('comun.lasContrasenasNoCoinciden')
     };
     if (errors.password || errors.confirm) return;
 
@@ -100,10 +101,10 @@
     if (error) {
       formError =
         error.code === 'same_password'
-          ? 'La contraseña nueva tiene que ser distinta de la anterior.'
+          ? t('reset.laContrasenaNuevaTieneQueSer')
           : error.code === 'weak_password'
-            ? 'Esa contraseña es demasiado fácil de adivinar. Prueba con otra.'
-            : 'No pudimos guardar la contraseña. Vuelve a intentarlo.';
+            ? t('comun.esaContrasenaEsDemasiadoFacilDe')
+            : t('reset.noPudimosGuardarLaContrasenaVuelve');
       return;
     }
     goto(`${await ownProfilePath()}?aviso=contrasena`, { replaceState: true });
@@ -111,27 +112,27 @@
 </script>
 
 <svelte:head>
-  <title>{flow === 'recovery' ? 'Nueva contraseña' : 'Confirmar enlace'} — Biblioteca Discótica</title>
+  <title>{flow === 'recovery' ? t('reset.nuevaContrasena') : t('reset.confirmarEnlace')} — Biblioteca Discótica</title>
 </svelte:head>
 
 {#snippet acciones()}
   {#if linkError}
     <div class="link-actions">
       {#if flow === 'signup'}
-        <Button href="/auth/confirmar" size="form" block>Pedir otro enlace</Button>
-        <a class="link-discreto" href="/auth/login">Entrar</a>
+        <Button href="/auth/confirmar" size="form" block>{t('reset.pedirOtroEnlace')}</Button>
+        <a class="link-discreto" href="/auth/login">{t('comun.entrar')}</a>
       {:else if flow === 'email_change'}
-        <Button href="/cuenta/ajustes" size="form" block>Ir a mi cuenta</Button>
+        <Button href="/cuenta/ajustes" size="form" block>{t('reset.irAMiCuenta')}</Button>
       {:else}
-        <Button href="/auth/recuperar" size="form" block>Pedir otro enlace</Button>
+        <Button href="/auth/recuperar" size="form" block>{t('reset.pedirOtroEnlace')}</Button>
       {/if}
     </div>
   {:else if otherAddressPending}
     <div class="link-actions">
-      <Button href="/cuenta/ajustes" variant="secondary" size="form" block>Ir a mi cuenta</Button>
+      <Button href="/cuenta/ajustes" variant="secondary" size="form" block>{t('reset.irAMiCuenta')}</Button>
     </div>
   {:else}
-    <Button type="submit" size="form" block {loading}>Guardar contraseña</Button>
+    <Button type="submit" size="form" block {loading}>{t('reset.guardarContrasena')}</Button>
   {/if}
 {/snippet}
 
@@ -147,22 +148,22 @@
     {#if linkError}
       <AccesoTitulo titulo={title}>
         {#if flow === 'email_change'}
-          Ya se usó o pasó demasiado tiempo. Puedes pedir el cambio de correo otra vez desde tu cuenta.
+          {t('reset.yaSeUsoOPasoDemasiado')}
         {:else if flow === 'signup'}
-          Ya se usó o pasó demasiado tiempo. Si ya confirmaste tu cuenta, puedes entrar.
+          {t('reset.yaSeUsoOPasoDemasiado2')}
         {:else}
-          Ya se usó o pasó demasiado tiempo.
+          {t('reset.yaSeUsoOPasoDemasiado3')}
         {/if}
       </AccesoTitulo>
     {:else if otherAddressPending}
       <AccesoTitulo titulo={title}>
-        Confirmamos esta dirección. Abre también el enlace que llegó a la otra dirección para terminar el cambio de correo.
+        {t('reset.confirmamosEstaDireccionAbreTambienEl')}
       </AccesoTitulo>
     {:else if askPassword}
       <AccesoTitulo titulo={title} />
-      <PasswordField label="Contraseña nueva" name="password" bind:value={password} bind:valid={passwordValid} error={errors.password} required />
+      <PasswordField label={t('comun.contrasenaNueva')} name="password" bind:value={password} bind:valid={passwordValid} error={errors.password} required />
       <PasswordField
-        label="Repite la contraseña"
+        label={t('comun.repiteLaContrasena')}
         name="password-confirm"
         autocomplete="new-password"
         showRules={false}
@@ -173,7 +174,7 @@
       {#if formError}<Notice tone="error">{formError}</Notice>{/if}
     {:else}
       <AccesoTitulo titulo={title} />
-      <p class="checking" role="status">Un momento…</p>
+      <p class="checking" role="status">{t('reset.unMomento')}</p>
     {/if}
   </FormPanel>
 </AccesoPagina>

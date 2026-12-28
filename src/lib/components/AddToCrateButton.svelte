@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { user } from '$lib/stores/authStore';
   import { crates, cratesLoaded, cargarCrates, agregarItem, quitarItemPorLanzamiento, lanzamientosEnCrate } from '$lib/stores/cratesStore';
   import { goto } from '$app/navigation';
@@ -41,11 +42,11 @@
         try {
           releaseIdResuelto = await resolveReleaseId(lanzamientoSlug);
         } catch {
-          error = 'No se pudo preparar este lanzamiento para la colección.';
+          error = t('colecciones.noSePudoPrepararEsteLanzamiento');
         }
       }
       if (!releaseIdResuelto && !releaseId) {
-        error = error || 'Este lanzamiento no tiene una equivalencia canónica única.';
+        error = error || t('colecciones.esteLanzamientoNoTieneUnaEquivalencia');
         return;
       }
       await cargarLanzamientosPorCrate();
@@ -75,7 +76,7 @@
     if (estaEnCrate) {
       const removido = await quitarItemPorLanzamiento(crateId, lanzamientoSlug, releaseIdEfectivo);
       if (removido) lanzamientos?.delete(claveLanzamiento);
-      else error = 'No se pudo quitar el lanzamiento de la colección.';
+      else error = t('colecciones.noSePudoQuitarElLanzamiento');
     } else {
       const resultado = await agregarItem(crateId, lanzamientoSlug, releaseIdEfectivo);
       if (resultado.ok) {
@@ -85,9 +86,9 @@
           lanzamientosEnCrates.set(crateId, new Set([claveLanzamiento]));
         }
       } else if (resultado.yaExiste) {
-        error = 'Este lanzamiento ya está en la colección.';
+        error = t('colecciones.esteLanzamientoYaEstaEnLa');
       } else {
-        error = 'No se pudo añadir el lanzamiento a la colección.';
+        error = t('colecciones.noSePudoAnadirElLanzamiento');
       }
     }
     lanzamientosEnCrates = lanzamientosEnCrates;
@@ -117,7 +118,7 @@
     aria-expanded={abierto}
     aria-controls={abierto ? menuId : undefined}
   >
-    Añadir a colección
+    {t('colecciones.anadirAColeccion')}
   </Button>
 
   {#if abierto}
@@ -131,8 +132,8 @@
     >
       {#if $crates.length === 0}
         <div class="dropdown-vacio">
-          <span>No tienes colecciones aún.</span>
-          <button type="button" class="link-crear" on:click={crearNuevoCrate}>Crear una</button>
+          <span>{t('colecciones.noTienesColeccionesAun')}</span>
+          <button type="button" class="link-crear" on:click={crearNuevoCrate}>{t('colecciones.crearUna')}</button>
         </div>
       {:else}
         {#each $crates as crate (crate.id)}
@@ -156,7 +157,7 @@
       {/if}
 
       <div class="dropdown-footer">
-        <button type="button" class="nuevo-crate-link" on:click={crearNuevoCrate}><Icon name="agregar" size="sm" />Nueva colección</button>
+        <button type="button" class="nuevo-crate-link" on:click={crearNuevoCrate}><Icon name="agregar" size="sm" />{t('comun.nuevaColeccion')}</button>
       </div>
     </div>
   {/if}

@@ -1,3 +1,4 @@
+import { t } from '$lib/i18n';
 import type { Crumb } from '$lib/ui/Breadcrumbs.svelte';
 import { withoutBetaInvitationSearch } from '$lib/domain/betaInvitation';
 
@@ -7,5 +8,5 @@ import { withoutBetaInvitationSearch } from '$lib/domain/betaInvitation';
  * en la query de la URL, sin la invitación beta.
  */
 export function catalogCrumb(search: string | URLSearchParams = ''): Crumb {
-  return { label: 'Catálogo', href: `/${withoutBetaInvitationSearch(search)}` };
+  return { label: t('catalogo.catalogo'), href: `/${withoutBetaInvitationSearch(search)}` };
 }

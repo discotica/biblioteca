@@ -1,4 +1,5 @@
 <script>
+  import { t } from '$lib/i18n';
   // Resultados del inicio (E13, U10): carga con esqueleto, error con reintento,
   // barra de orden y paginación, grilla o lista con el separador de
   // aproximados, contador y paginación inferior.
@@ -48,7 +49,7 @@
 
 {#if loading}
   <div class="loader resultados__carga">
-    <LoadingIndicator label="Cargando catálogo" />
+    <LoadingIndicator label={t('catalogo.cargandoCatalogo')} />
     <div class={view === 'list' ? 'lanzamientos-lista' : 'lanzamientos-grilla'}>
       {#each skeletons as index (index)}
         <Skeleton variant={view === 'list' ? 'row' : 'card'} />
@@ -58,8 +59,8 @@
 {:else if error}
   <ErrorState
     class="resultados__error"
-    message="No pudimos cargar los lanzamientos."
-    detail="Revisa tu conexión e inténtalo de nuevo."
+    message={t('catalogo.noPudimosCargarLosLanzamientos')}
+    detail={t('catalogo.revisaTuConexionEIntentaloDe')}
     onaction={() => dispatch('retry')}
   />
 {:else}
@@ -79,9 +80,9 @@
   {#if !matches.length}
     <EmptyState
       class="resultados__vacio"
-      message="No encontramos lanzamientos con estos filtros."
-      detail={hasCriteria ? 'Prueba con menos filtros o con otra palabra.' : undefined}
-      actionLabel={hasCriteria ? 'Quitar filtros' : undefined}
+      message={t('catalogo.noEncontramosLanzamientosConEstosFiltros')}
+      detail={hasCriteria ? t('catalogo.pruebaConMenosFiltrosOCon') : undefined}
+      actionLabel={hasCriteria ? t('catalogo.quitarFiltros') : undefined}
       onaction={hasCriteria ? () => dispatch('reset') : undefined}
     />
   {:else}
@@ -95,7 +96,7 @@
       {#if view === 'list'}<LanzamientosCabecera />{/if}
       {#each pageMatches as coincidencia, index (coincidencia.release.id || coincidencia.release.slug)}
         {#if coincidencia.group === 'approximate' && ((index === 0 && separatorAtStart) || (index > 0 && pageMatches[index - 1].group === 'exact'))}
-          <p class="resultados__grupo" aria-label="Resultados aproximados">Resultados aproximados</p>
+          <p class="resultados__grupo" aria-label={t('catalogo.resultadosAproximados')}>{t('catalogo.resultadosAproximados')}</p>
         {/if}
         {#if view === 'list'}
           <LanzamientoFila lanzamiento={coincidencia.release} onabrir={(release) => dispatch('abrir', release)} />
@@ -107,7 +108,7 @@
 
     <div class="resultados__paginacion-inferior">
       {#if summary}<p class="resultados__total-pie">{summary}</p>{/if}
-      <Pagination {page} {totalPages} label="Paginación inferior de resultados" onchange={(next) => dispatch('page', next)} />
+      <Pagination {page} {totalPages} label={t('comun.paginacionInferiorDeResultados')} onchange={(next) => dispatch('page', next)} />
     </div>
   {/if}
 {/if}
